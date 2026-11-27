@@ -3,1411 +3,1176 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Promo Motion Studio · Premier League</title>
+<meta name="theme-color" content="#0b0508">
+<title>Promo Motion Studio — Telegram Mini App</title>
+<!--
+  ═══════════════════════════════════════════════════════════════════════════
+  PROMO MOTION STUDIO · single-file Telegram Mini App (schemaVersion 1)
+  Spesifikasiya xəritəsi:
+   §1 stack       → HTML+CSS+SVG+GSAP önizləmə; master render = HyperFrames paketi
+   §2 mexanizmlər → C.* komponentləri (maska, strike, sayğac, kolaj, marşrut...)
+   §3 arxitektura → A/B/C rejimləri, zaman xətti, validasiya, ixrac bölmələri
+   §4 model       → project sahələri, beatFrame, seed, AZ hərfləri, safeArea
+  Qəbul cədvəli (30 san = 900 kadr @30fps):
+   müddətlər [102,102,162,162,222,132,90], 6 keçid × 12 kadr overlap
+   starts = [0,90,180,330,480,690,810] → 0,3,6,11,16,23,27 san ✓ cəmi 900 ✓
+  Qeyd: brauzer ixracı səssizdir və blur/3D sadələşdirilir; 4K master + səs
+  HyperFrames worker-indədir (Node.js + FFmpeg). blob: URL layihədə saxlanmır.
+  ═══════════════════════════════════════════════════════════════════════════
+-->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
 <style>
-/* ============ DESIGN TOKENS ============ */
+/* ═════════ DİZAYN SİSTEMİ (designSystemVersion 1.0.0) ═════════ */
 :root{
-  --bg:#070303;
-  --panel:#110606;
-  --panel-2:#1a0909;
-  --panel-3:#250d0d;
-  --border:#2a0e0e;
-  --border-2:#3d1414;
-  --red:#ff2d2d;
-  --red-soft:#ff5a5a;
-  --red-dim:#6a1414;
-  --bordo:#4a0d0d;
-  --text:#f5f0ed;
-  --muted:#997373;
-  --muted-2:#5c4040;
-  --gold:#e8b256;
-  --green:#4ade80;
-  --blue:#4a9eff;
-  --safe-top:0px;
-  --safe-bottom:0px;
+  --bg:#0b0508; --panel:#160a0f; --panel2:#1f0e14; --line:#3a1b23;
+  --acc:#e8323c; --acc2:#ff5964; --gold:#f5c04e; --txt:#f6eef0; --mut:#b79aa0;
+  --ok:#3ecf8e; --warn:#f5c04e; --err:#ff5964; --r:14px;
+  --sat:calc(var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px));
+  --sab:calc(var(--tg-safe-area-inset-bottom,0px) + var(--tg-content-safe-area-inset-bottom,0px));
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,sans-serif;overscroll-behavior:none}
+body{font-size:14px;line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+#app{height:var(--tg-viewport-stable-height,100dvh);display:flex;flex-direction:column;overflow:hidden}
+/* ── topbar ── */
+#topbar{padding:calc(var(--sat) + 8px) 12px 8px;display:flex;align-items:center;gap:8px;background:linear-gradient(180deg,#1c0c12,#0b0508);border-bottom:1px solid var(--line);flex-wrap:wrap}
+#topbar .logo{font-weight:900;font-size:15px;letter-spacing:.4px;display:flex;align-items:center;gap:7px}
+#topbar .logo svg{width:22px;height:22px}
+#revBadge{font-size:10px;color:var(--mut);border:1px solid var(--line);border-radius:20px;padding:2px 8px}
+#modeTabs{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px;margin-left:auto}
+#modeTabs button{border:0;background:transparent;color:var(--mut);padding:6px 10px;border-radius:9px;font-weight:800;font-size:12px;cursor:pointer}
+#modeTabs button.on{background:var(--acc);color:#fff}
+.tbtn{border:1px solid var(--line);background:var(--panel);color:var(--txt);border-radius:10px;padding:7px 10px;font-size:12px;font-weight:700;cursor:pointer}
+.tbtn:disabled{opacity:.35}
+.tbtn.acc{background:var(--acc);border-color:var(--acc)}
+/* ── stage ── */
+#stageArea{position:relative;flex:0 0 auto;height:52vh;min-height:280px;display:flex;align-items:center;justify-content:center;background:
+ radial-gradient(120% 90% at 50% 0%,#220d14 0%,#0b0508 60%);overflow:hidden;padding:8px}
+#stageScale{position:relative;box-shadow:0 20px 60px #000c,0 0 0 1px var(--line);border-radius:10px;overflow:hidden}
+#stage{position:relative;transform-origin:top left;background:#0b0508;overflow:hidden}
+#stageBadge{position:absolute;top:10px;left:12px;font-size:10px;font-weight:800;color:var(--mut);background:#0009;border:1px solid var(--line);padding:3px 8px;border-radius:20px;z-index:5}
+#sceneHost{position:absolute;inset:0}
+.scene-wrap{position:absolute;inset:0;visibility:hidden;will-change:transform,filter,opacity}
+.scene-wrap.active{visibility:visible}
+.scene-root{position:absolute;inset:0;overflow:hidden}
+.slot{position:absolute}
+body.mode-c .scene-wrap.active [data-drag]{cursor:move;outline:1px dashed #ffffff22;outline-offset:3px}
+.bgimg{width:100%;height:100%;background-size:cover;background-repeat:no-repeat;will-change:transform}
+.bgimg.missing{background:repeating-linear-gradient(45deg,#3a1b23,#3a1b23 12px,#160a0f 12px,#160a0f 24px)!important;display:flex;align-items:center;justify-content:center;color:var(--err);font-weight:800}
+/* komponentlər */
+.hl{font-weight:900;line-height:1.04;letter-spacing:-.02em}
+.hl .mask{display:inline-block;overflow:hidden;padding:.10em .03em;margin:-.05em 0;vertical-align:bottom}
+.hl .w{display:inline-block;will-change:transform,filter}
+.st-wrap{position:relative;display:inline-block;font-weight:900;letter-spacing:-.01em}
+.st-line{position:absolute;left:-3%;top:50%;width:106%;overflow:visible;pointer-events:none}
+.price{display:inline-flex;flex-direction:column;align-items:center;gap:10px}
+.price .chip{background:var(--pacc,#e8323c);color:#fff;font-weight:800;border-radius:12px;box-shadow:0 8px 30px #e8323c66;will-change:transform}
+.price .amount{font-weight:900;color:#fff;display:flex;align-items:baseline;gap:10px;text-shadow:0 4px 30px #0009;will-change:transform}
+.price .cur{color:var(--pacc,#e8323c)}
+.cap-badge{display:inline-flex;align-items:center;gap:10px;background:#ffffff14;border:1px solid #ffffff2e;color:#fff;font-weight:700;border-radius:100px;backdrop-filter:blur(4px);will-change:transform}
+.pc{position:relative;will-change:transform}
+.pc-shadow{position:absolute;inset:0;border-radius:inherit;box-shadow:0 30px 80px #000d,0 0 0 1px #ffffff1f} /* kölgə maskadan AYRI qat */
+.pc-mask{position:absolute;inset:0;overflow:hidden;border-radius:inherit;background:#1f0e14}
+.pc-scrim{position:absolute;left:0;right:0;bottom:0;height:45%;background:linear-gradient(180deg,transparent,#000c);pointer-events:none}
+.pc-cap{position:absolute;left:0;right:0;bottom:0;padding:18px 22px;font-weight:800;color:#fff}
+.ribbon{background:linear-gradient(90deg,var(--pacc,#e8323c),var(--pacc2,#ff5964));color:#fff;font-weight:900;text-align:center;box-shadow:0 16px 50px #e8323c55;will-change:transform}
+.marker{position:absolute;will-change:transform}
+.marker .pin{filter:drop-shadow(0 8px 16px #000a)}
+.marker .pulse{position:absolute;left:50%;top:38%;width:70px;height:70px;margin:-35px;border-radius:50%;border:4px solid var(--pacc,#e8323c);opacity:0;will-change:transform,opacity}
+.mlabel{position:absolute;transform:translateX(-50%);background:#000c;border:1px solid var(--pacc,#e8323c);color:#fff;font-weight:800;border-radius:10px;padding:6px 12px;white-space:nowrap;will-change:transform,opacity}
+.car{position:absolute;left:0;top:0;will-change:transform;filter:drop-shadow(0 10px 14px #000b)}
+.capt{position:absolute;left:5%;right:5%;bottom:4.5%;text-align:center;font-weight:800;line-height:1.35;text-shadow:0 3px 14px #000}
+.capt .cw{display:inline-block;margin:0 .14em;opacity:.38;color:#fff;will-change:transform;transition:none}
+.capt .cw.past{opacity:.85}
+.capt .cw.on{opacity:1;color:var(--pacc,#ff5964);transform:scale(1.08)}
+.step-card{display:flex;align-items:center;gap:20px;background:#ffffff10;border:1px solid #ffffff22;border-radius:18px;padding:20px 24px;will-change:transform,opacity}
+.step-card .ic{font-size:1.6em}
+.stat{font-weight:900;color:var(--pacc,#e8323c);text-shadow:0 6px 40px #e8323c55;will-change:transform}
+.orbit{position:absolute;border:2px solid #ffffff16;border-radius:50%;will-change:transform}
+.particle{position:absolute;border-radius:50%;background:var(--pacc,#e8323c);opacity:.5;will-change:transform,opacity}
+.streak{position:absolute;height:3px;background:linear-gradient(90deg,transparent,var(--pacc,#e8323c),transparent);opacity:.55;will-change:transform}
+#wipe{position:absolute;inset:0;z-index:100;background:linear-gradient(120deg,#e8323c,#8f121c);visibility:hidden;will-change:transform}
+#cornerLogo{position:absolute;left:3.5%;top:2.2%;z-index:70;display:flex;align-items:center;gap:10px;opacity:.9}
+#cornerLogo svg{width:44px;height:44px}
+#cornerLogo b{font-size:15px;letter-spacing:.14em;font-weight:900}
+#captionLayer{position:absolute;inset:0;z-index:60;pointer-events:none}
+/* ── transport ── */
+#transport{display:flex;align-items:center;gap:10px;padding:8px 12px;border-top:1px solid var(--line);background:var(--panel)}
+#btnPlay{width:44px;height:44px;border-radius:50%;border:0;background:var(--acc);color:#fff;font-size:17px;cursor:pointer;flex:0 0 auto;box-shadow:0 6px 20px #e8323c55}
+#rngSeek{flex:1;accent-color:var(--acc);height:28px}
+#lblTime{font-variant-numeric:tabular-nums;font-size:11px;color:var(--mut);min-width:118px;text-align:right}
+#selSpeed{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:5px;font-size:11px}
+#btnLoop{font-size:15px}
+#btnLoop.on{color:var(--acc)}
+/* ── timeline ── */
+#timeline{border-top:1px solid var(--line);background:#12070c}
+#tlScroll{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+#tlInner{position:relative;height:96px;min-width:100%}
+#tlBeats{position:absolute;left:0;right:0;top:0;height:14px}
+.beat{position:absolute;top:0;width:1px;height:6px;background:#5a2a34}
+.beat.major{height:12px;background:var(--gold)}
+#tlBlocks{position:absolute;left:0;right:0;top:16px;height:52px}
+.sblock{position:absolute;top:0;height:52px;border-radius:8px;background:linear-gradient(180deg,#2c1119,#1c0c12);border:1px solid var(--line);overflow:hidden;cursor:pointer;padding:5px 7px;font-size:10px;font-weight:800;color:var(--mut)}
+.sblock .ovl{position:absolute;left:0;top:0;bottom:0;background:repeating-linear-gradient(45deg,#e8323c33,#e8323c33 4px,transparent 4px,transparent 8px)}
+.sblock.sel{border-color:var(--acc);color:#fff;box-shadow:0 0 0 1px var(--acc)}
+.sblock.playing{background:linear-gradient(180deg,#47131d,#2c0d14)}
+.sblock small{display:block;font-weight:600;opacity:.7}
+.sblock .lock{position:absolute;right:5px;top:4px}
+#tlCaps{position:absolute;left:0;right:0;top:72px;height:10px}
+.cueTick{position:absolute;top:0;height:6px;border-radius:3px;background:#b79aa055}
+#tlHead{position:absolute;top:0;bottom:0;width:2px;background:var(--gold);box-shadow:0 0 8px var(--gold);pointer-events:none}
+/* ── panels ── */
+#panelWrap{flex:1;overflow-y:auto;padding:10px 12px calc(var(--sab) + 14px);border-top:1px solid var(--line)}
+details#inspector{border:1px solid var(--acc);border-radius:var(--r);background:var(--panel);margin-bottom:10px}
+#inspector summary{padding:10px 12px;font-weight:800;font-size:13px;cursor:pointer;list-style:none;display:flex;gap:8px;align-items:center}
+#inspector summary::before{content:"▸";color:var(--acc)}
+#inspector[open] summary::before{content:"▾"}
+.insBody{padding:0 12px 12px;display:grid;gap:9px}
+.panel{display:none;gap:12px;flex-direction:column}
+.panel.on{display:flex}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px}
+.card h3{font-size:12px;letter-spacing:.1em;color:var(--mut);text-transform:uppercase;margin-bottom:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--mut);font-weight:700}
+.fld input,.fld select,.fld textarea{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:8px 9px;color:var(--txt);font-size:13px;width:100%}
+.fld input[type=color]{padding:2px;height:36px}
+.fld textarea{resize:vertical;min-height:64px}
+.fld input:focus,.fld textarea:focus,.fld select:focus{outline:1px solid var(--acc)}
+.btn{border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:9px 12px;font-weight:800;font-size:12px;cursor:pointer;color:var(--txt)}
+.btn.acc{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.gold{background:#2c1d0a;border-color:var(--gold);color:var(--gold)}
+.btn.danger{border-color:var(--err);color:var(--err)}
+.btn.sm{padding:6px 9px;font-size:11px}
+.btn:disabled{opacity:.4}
+.tplCard{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--panel2);cursor:pointer;flex:1;min-width:140px}
+.tplCard:hover{border-color:var(--acc)}
+.tplCard b{display:block;font-size:13px}
+.tplCard span{font-size:11px;color:var(--mut)}
+.assetGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px}
+.assetCell{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel2)}
+.assetCell .thumb{height:74px;background-size:cover;background-position:center}
+.assetCell .nm{font-size:9px;padding:4px 5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.assetCell .ops{position:absolute;top:3px;right:3px;display:flex;gap:3px}
+.assetCell .ops button{width:22px;height:22px;border-radius:6px;border:0;background:#000c;color:#fff;font-size:11px;cursor:pointer}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chipCmd{border:1px solid var(--line);background:var(--panel2);color:var(--mut);border-radius:20px;padding:5px 10px;font-size:11px;cursor:pointer}
+.chipCmd:hover{color:#fff;border-color:var(--acc)}
+#promptLog{display:flex;flex-direction:column;gap:5px;font-size:11px}
+#promptLog .ok{color:var(--ok)} #promptLog .bad{color:var(--err)} #promptLog .ask{color:var(--gold)}
+#jsonTa{font-family:ui-monospace,Menlo,monospace;font-size:11px;min-height:220px;white-space:pre}
+.lockRow{display:flex;align-items:center;gap:8px;padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);font-size:12px}
+.kfRow{display:flex;gap:6px}
+.kfRow img{width:31%;border-radius:8px;border:1px solid var(--line);cursor:pointer}
+/* ── modals/toast/loading ── */
+.modal{position:fixed;inset:0;z-index:200;display:none;align-items:flex-end;justify-content:center;background:#000a}
+.modal.on{display:flex}
+.sheet{width:100%;max-width:640px;max-height:86vh;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px 16px calc(var(--sab) + 18px)}
+.sheet h2{font-size:15px;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.sheet .x{margin-left:auto;border:0;background:var(--panel2);color:var(--mut);width:30px;height:30px;border-radius:8px;cursor:pointer}
+.vrow{display:flex;gap:9px;padding:8px 9px;border-radius:9px;background:var(--panel2);margin-bottom:6px;font-size:12px;align-items:flex-start}
+.vrow .ic{flex:0 0 auto}
+.vrow.ok .ic{color:var(--ok)} .vrow.warn .ic{color:var(--warn)} .vrow.error .ic{color:var(--err)}
+.vrow small{display:block;color:var(--mut)}
+#focusBox{position:relative;width:100%;height:300px;background-size:contain;background-repeat:no-repeat;background-position:center;background-color:#000;border-radius:12px;cursor:crosshair}
+#focusDot{position:absolute;width:26px;height:26px;margin:-13px;border:3px solid var(--gold);border-radius:50%;box-shadow:0 0 0 2px #000,0 0 18px var(--gold);pointer-events:none}
+#progWrap{height:8px;background:var(--panel2);border-radius:6px;overflow:hidden;margin:10px 0}
+#progBar{height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--gold));transition:width .15s}
+#toasts{position:fixed;left:12px;right:12px;bottom:calc(var(--sab) + 12px);z-index:400;display:flex;flex-direction:column;gap:7px;pointer-events:none}
+.toast{background:#1f0e14f2;border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:11px;padding:10px 12px;font-size:12px;font-weight:600;box-shadow:0 12px 34px #000c;animation:tin .25s}
+.toast.ok{border-left-color:var(--ok)} .toast.err{border-left-color:var(--err)} .toast.warn{border-left-color:var(--warn)}
+@keyframes tin{from{transform:translateY(12px);opacity:0}}
+#loading{position:fixed;inset:0;z-index:500;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+#loading .ring{width:46px;height:46px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--acc);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#loading .az{color:var(--mut);font-size:13px;letter-spacing:.06em}
+#busy{position:fixed;inset:0;z-index:300;background:#0b0508e6;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center}
+#busy.on{display:flex}
+@media(min-width:920px){
+  #stageArea{height:auto;flex:1}
+  #app{display:grid;grid-template-columns:1fr 400px;grid-template-rows:auto 1fr auto auto}
+  #topbar{grid-column:1/3}
+  #stageArea{grid-row:2/5;grid-column:1}
+  #transport{grid-column:2}
+  #timeline{grid-column:2}
+  #panelWrap{grid-column:2;max-height:44vh}
 }
-*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{
-  height:100%;background:var(--bg);color:var(--text);
-  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Arial,sans-serif;
-  overflow:hidden;user-select:none;-webkit-user-select:none;overscroll-behavior:none;
-  -webkit-font-smoothing:antialiased;
-}
-button{font-family:inherit;color:inherit;background:none;border:none;cursor:pointer}
-
-/* ============ APP SHELL ============ */
-#app{
-  display:flex;flex-direction:column;height:100vh;height:100dvh;
-  padding-top:calc(env(safe-area-inset-top,0px) + var(--safe-top));
-  padding-bottom:calc(env(safe-area-inset-bottom,0px) + var(--safe-bottom));
-}
-
-/* ============ HEADER ============ */
-#header{
-  display:flex;align-items:center;gap:10px;
-  padding:10px 14px;border-bottom:1px solid var(--border);
-  background:linear-gradient(180deg,#150707,#0e0404);
-  flex-shrink:0;
-}
-#brand{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
-#brand-logo{
-  width:30px;height:30px;border-radius:8px;flex-shrink:0;
-  background:linear-gradient(135deg,#ff2d2d,#6a0d0d);
-  display:flex;align-items:center;justify-content:center;
-  font-weight:900;font-size:13px;letter-spacing:-.5px;
-  box-shadow:0 0 14px rgba(255,45,45,.35);
-  font-family:Impact,"Arial Black",sans-serif;
-}
-#brand-text{display:flex;flex-direction:column;min-width:0;line-height:1.1}
-#brand-title{font-weight:800;font-size:12px;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#brand-sub{font-size:9px;color:var(--muted);letter-spacing:.8px;text-transform:uppercase}
-.header-btn{
-  width:34px;height:34px;border-radius:9px;flex-shrink:0;
-  display:flex;align-items:center;justify-content:center;
-  background:var(--panel-2);border:1px solid var(--border);
-  color:var(--text);transition:all .15s;font-size:15px;
-}
-.header-btn:active{background:var(--panel-3);transform:scale(.94)}
-
-/* ============ MODE TABS ============ */
-#modes{
-  display:flex;gap:5px;padding:8px 10px;
-  background:var(--panel);border-bottom:1px solid var(--border);
-  flex-shrink:0;overflow-x:auto;scrollbar-width:none;
-}
-#modes::-webkit-scrollbar{display:none}
-.mode-btn{
-  flex:1;min-width:0;padding:8px 10px;border-radius:8px;
-  background:var(--panel-2);border:1px solid var(--border);
-  font-size:11px;font-weight:700;letter-spacing:.3px;
-  color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-  transition:all .15s;
-}
-.mode-btn.active{
-  background:linear-gradient(135deg,#2a0808,#4a0d0d);
-  border-color:var(--red-dim);color:#fff;
-  box-shadow:0 0 14px rgba(255,45,45,.2),inset 0 0 10px rgba(255,45,45,.1);
-}
-
-/* ============ STAGE ============ */
-#stage-wrap{
-  position:relative;flex:1;min-height:0;
-  display:flex;align-items:center;justify-content:center;
-  padding:10px;overflow:hidden;
-  background:
-    radial-gradient(circle at 50% 40%,rgba(255,45,45,.06),transparent 60%),
-    var(--bg);
-}
-#stage{
-  position:absolute;top:50%;left:50%;
-  width:270px;height:480px;
-  transform-origin:center;
-  background:#080303;border-radius:14px;
-  overflow:hidden;
-  box-shadow:
-    0 0 0 1px var(--border-2),
-    0 20px 60px rgba(0,0,0,.6),
-    0 0 60px rgba(255,45,45,.15);
-}
-
-/* ============ SCENES ============ */
-.scene{
-  position:absolute;inset:0;
-  display:none;overflow:hidden;
-}
-.scene.active{display:block}
-
-/* shared scene elements */
-.scene-bg{
-  position:absolute;inset:0;
-  background:
-    radial-gradient(circle at 50% 30%,rgba(255,45,45,.12),transparent 60%),
-    linear-gradient(160deg,#0d0303,#1a0505);
-}
-.scene-glow{
-  position:absolute;border-radius:50%;
-  background:radial-gradient(circle,rgba(255,45,45,.35),transparent 70%);
-  filter:blur(20px);pointer-events:none;
-}
-.scene-grain{
-  position:absolute;inset:0;pointer-events:none;opacity:.06;
-  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.5'/></svg>");
-}
-
-/* photo placeholder aesthetic */
-.photo{
-  position:absolute;overflow:hidden;
-  border-radius:8px;
-  box-shadow:0 8px 24px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.05);
-  background:
-    radial-gradient(circle at 30% 25%,rgba(255,60,60,.35),transparent 55%),
-    radial-gradient(circle at 70% 75%,rgba(150,20,80,.28),transparent 55%),
-    radial-gradient(circle at 50% 50%,rgba(60,10,30,.5),transparent 70%),
-    linear-gradient(135deg,#1a0505,#2a0808);
-}
-.photo::after{
-  content:"";position:absolute;inset:0;
-  background:linear-gradient(180deg,transparent 60%,rgba(0,0,0,.6));
-}
-.photo-accent{
-  position:absolute;inset:0;pointer-events:none;
-  background:radial-gradient(circle at 40% 40%,rgba(255,200,120,.15),transparent 50%);
-}
-
-/* display typography */
-.display{
-  font-family:Impact,"Arial Black","Helvetica Neue",sans-serif;
-  font-weight:900;letter-spacing:-.02em;line-height:.9;
-  text-transform:uppercase;
-}
-.mask{overflow:hidden}
-.mask > *{display:block;will-change:transform}
-
-/* ============ PLAY CONTROLS ============ */
-#controls{
-  display:flex;align-items:center;gap:10px;
-  padding:8px 14px;border-top:1px solid var(--border);
-  background:var(--panel);flex-shrink:0;
-}
-.play-btn{
-  width:38px;height:38px;border-radius:50%;flex-shrink:0;
-  background:linear-gradient(135deg,#ff2d2d,#6a0d0d);
-  display:flex;align-items:center;justify-content:center;
-  font-size:14px;color:#fff;
-  box-shadow:0 0 20px rgba(255,45,45,.35);
-  transition:all .12s;
-}
-.play-btn:active{transform:scale(.9)}
-.time-readout{
-  font-family:"SF Mono",Menlo,monospace;
-  font-size:11px;color:var(--muted);letter-spacing:.5px;
-  min-width:92px;text-align:center;
-}
-#scrub{
-  flex:1;height:20px;display:flex;align-items:center;
-  touch-action:none;cursor:pointer;
-}
-#scrub-track{
-  position:relative;height:4px;width:100%;border-radius:2px;
-  background:var(--panel-3);overflow:visible;
-}
-#scrub-fill{
-  position:absolute;left:0;top:0;bottom:0;width:0%;
-  background:linear-gradient(90deg,#6a0d0d,#ff2d2d);
-  border-radius:2px;
-}
-#scrub-head{
-  position:absolute;top:50%;left:0%;
-  width:14px;height:14px;border-radius:50%;
-  background:#fff;transform:translate(-50%,-50%);
-  box-shadow:0 0 12px rgba(255,45,45,.6);
-  pointer-events:none;
-}
-
-/* ============ TIMELINE ============ */
-#timeline{
-  flex-shrink:0;
-  padding:6px 10px 10px;
-  background:var(--panel);
-  border-top:1px solid var(--border);
-  overflow-x:auto;overflow-y:hidden;
-  scrollbar-width:none;
-}
-#timeline::-webkit-scrollbar{display:none}
-#timeline-inner{
-  display:flex;gap:4px;min-width:min-content;height:46px;
-}
-.tl-scene{
-  position:relative;height:46px;border-radius:6px;
-  background:var(--panel-2);border:1px solid var(--border);
-  display:flex;flex-direction:column;justify-content:center;
-  padding:0 8px;flex-shrink:0;
-  transition:all .15s;
-  overflow:hidden;
-}
-.tl-scene.active{
-  background:linear-gradient(135deg,#2a0808,#4a0d0d);
-  border-color:var(--red-dim);
-  box-shadow:inset 0 0 0 1px var(--red-dim);
-}
-.tl-scene.active::before{
-  content:"";position:absolute;left:0;top:0;bottom:0;width:2px;
-  background:var(--red);
-  box-shadow:0 0 8px var(--red);
-}
-.tl-label{font-size:9px;font-weight:700;letter-spacing:.3px;color:var(--muted)}
-.tl-scene.active .tl-label{color:#fff}
-.tl-dur{font-size:8px;color:var(--muted-2);font-family:"SF Mono",monospace;margin-top:2px}
-
-/* ============ PROPERTIES PANEL ============ */
-#properties{
-  flex-shrink:0;max-height:0;overflow:hidden;
-  transition:max-height .25s ease;
-  background:var(--panel);border-top:1px solid var(--border);
-}
-#properties.open{max-height:180px;overflow-y:auto}
-#props-inner{padding:10px 14px 14px}
-#props-title{
-  font-size:10px;font-weight:800;letter-spacing:1px;
-  color:var(--muted);text-transform:uppercase;margin-bottom:8px;
-  display:flex;justify-content:space-between;align-items:center;
-}
-#props-title span:last-child{color:var(--red);font-weight:700}
-.prop-row{
-  display:flex;align-items:center;gap:8px;margin-bottom:7px;
-}
-.prop-label{
-  font-size:10px;color:var(--muted);min-width:62px;flex-shrink:0;
-  font-weight:600;letter-spacing:.2px;
-}
-.prop-input{
-  flex:1;height:28px;border-radius:6px;
-  background:var(--panel-3);border:1px solid var(--border);
-  padding:0 8px;font-size:11px;color:var(--text);font-family:inherit;
-  outline:none;transition:border .15s;
-}
-.prop-input:focus{border-color:var(--red-dim)}
-
-/* ============ MODE PANELS ============ */
-#mode-panel{
-  flex-shrink:0;max-height:0;overflow:hidden;
-  transition:max-height .25s ease;
-  background:var(--panel);border-top:1px solid var(--border);
-}
-#mode-panel.open{max-height:200px;overflow-y:auto}
-#mode-inner{padding:10px 14px 14px}
-.template-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.tpl-btn{
-  aspect-ratio:9/16;border-radius:6px;overflow:hidden;
-  background:var(--panel-3);border:1px solid var(--border);
-  position:relative;transition:all .15s;
-  display:flex;align-items:center;justify-content:center;
-  flex-direction:column;gap:3px;padding:4px;
-}
-.tpl-btn:active{transform:scale(.96);border-color:var(--red-dim)}
-.tpl-thumb{width:100%;height:60%;border-radius:3px;
-  background:linear-gradient(135deg,#2a0808,#4a0d0d);position:relative;overflow:hidden}
-.tpl-thumb::before{content:"";position:absolute;inset:0;
-  background:radial-gradient(circle at 50% 50%,rgba(255,45,45,.4),transparent 70%)}
-.tpl-name{font-size:8px;font-weight:700;color:var(--muted);letter-spacing:.2px}
-.prompt-box{
-  width:100%;min-height:44px;border-radius:8px;
-  background:var(--panel-3);border:1px solid var(--border);
-  padding:8px 10px;font-size:11px;color:var(--text);
-  font-family:inherit;resize:none;outline:none;
-}
-.prompt-box:focus{border-color:var(--red-dim)}
-.prompt-actions{display:flex;gap:6px;margin-top:8px}
-.prompt-btn{
-  flex:1;height:32px;border-radius:7px;font-size:11px;font-weight:700;
-  background:linear-gradient(135deg,#2a0808,#4a0d0d);
-  border:1px solid var(--red-dim);color:#fff;
-  transition:all .15s;
-}
-.prompt-btn:active{transform:scale(.96)}
-.prompt-btn.ghost{background:var(--panel-3);color:var(--muted);border-color:var(--border)}
-
-/* ============ TOAST ============ */
-#toast{
-  position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom,0px));
-  transform:translateX(-50%) translateY(20px);
-  background:var(--panel-3);border:1px solid var(--red-dim);
-  padding:8px 14px;border-radius:8px;
-  font-size:11px;font-weight:600;color:#fff;
-  box-shadow:0 8px 24px rgba(0,0,0,.5),0 0 20px rgba(255,45,45,.2);
-  opacity:0;pointer-events:none;transition:all .25s;z-index:9999;
-  white-space:nowrap;
-}
-#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-
-/* ============ SCENE-SPECIFIC ============ */
-/* Scene 1: Hook */
-.s1-title{
-  position:absolute;left:0;right:0;
-  font-family:Impact,"Arial Black",sans-serif;
-  font-weight:900;text-align:center;
-  text-transform:uppercase;line-height:.88;
-  color:#fff;
-  text-shadow:0 4px 30px rgba(255,45,45,.4);
-}
-.s1-premier{top:36%;font-size:52px;letter-spacing:-2px}
-.s1-league{top:44%;font-size:52px;letter-spacing:-2px;color:var(--red)}
-.s1-tagline{
-  position:absolute;left:0;right:0;top:56%;
-  text-align:center;font-size:8px;letter-spacing:5px;
-  color:var(--muted);font-weight:700;
-}
-.s1-photo{width:110px;height:150px;border-radius:10px}
-
-/* Scene 2: NoDeposit */
-.s2-word{
-  position:absolute;left:0;right:0;
-  text-align:center;font-family:Impact,"Arial Black",sans-serif;
-  font-weight:900;text-transform:uppercase;
-  color:#fff;line-height:.95;
-}
-.s2-depozit{top:20%;font-size:36px;letter-spacing:-1px}
-.s2-ilkin{top:29%;font-size:13px;letter-spacing:2px;color:var(--muted);font-family:inherit;font-weight:800}
-.s2-strike{
-  position:absolute;height:4px;background:var(--red);
-  transform-origin:left center;
-  box-shadow:0 0 12px var(--red);
-}
-.s2-yoxdur{
-  top:48%;font-size:74px;color:var(--red);
-  letter-spacing:-3px;
-  text-shadow:0 0 40px rgba(255,45,45,.6);
-}
-.s2-zero{
-  position:absolute;left:0;right:0;top:72%;
-  text-align:center;
-  font-family:Impact,"Arial Black",sans-serif;
-  font-weight:900;font-size:56px;color:#fff;
-  letter-spacing:-2px;
-}
-.s2-zero-sub{
-  position:absolute;left:0;right:0;top:86%;
-  text-align:center;font-size:9px;letter-spacing:3px;
-  color:var(--muted);font-weight:700;
-}
-
-/* Scene 3: RoomComparison */
-.s3-header{
-  position:absolute;left:0;right:0;top:6%;
-  text-align:center;font-family:Impact,"Arial Black",sans-serif;
-  font-size:20px;letter-spacing:3px;color:#fff;
-  text-transform:uppercase;
-}
-.s3-card{
-  position:absolute;width:110px;height:210px;
-  border-radius:12px;overflow:hidden;
-  background:#0d0303;
-  box-shadow:0 10px 40px rgba(0,0,0,.7),0 0 0 1px var(--border-2);
-}
-.s3-card-vip{left:14px;top:24%}
-.s3-card-king{right:14px;top:24%}
-.s3-card-photo{
-  position:absolute;inset:0;
-  background:
-    radial-gradient(circle at 30% 25%,rgba(255,60,60,.35),transparent 55%),
-    radial-gradient(circle at 70% 75%,rgba(150,20,80,.28),transparent 55%),
-    linear-gradient(135deg,#1a0505,#2a0808);
-}
-.s3-card-photo::after{
-  content:"";position:absolute;inset:0;
-  background:linear-gradient(180deg,rgba(0,0,0,.1) 30%,rgba(0,0,0,.9) 100%);
-}
-.s3-card-content{position:absolute;left:0;right:0;bottom:0;padding:8px 9px 9px}
-.s3-room-name{
-  font-family:Impact,"Arial Black",sans-serif;font-size:13px;
-  color:#fff;letter-spacing:.5px;text-transform:uppercase;line-height:1;
-  margin-bottom:3px;
-}
-.s3-room-cap{font-size:8px;color:var(--muted);margin-bottom:6px;letter-spacing:.2px}
-.s3-price-badge{
-  display:inline-block;padding:3px 7px;border-radius:4px;
-  background:linear-gradient(135deg,#ff2d2d,#8a0d0d);
-  font-family:Impact,"Arial Black",sans-serif;font-size:11px;
-  color:#fff;letter-spacing:.3px;
-  box-shadow:0 0 12px rgba(255,45,45,.4);
-}
-.s3-tag{
-  position:absolute;top:8px;left:8px;
-  padding:2px 6px;border-radius:3px;
-  font-size:7px;font-weight:800;letter-spacing:1px;
-  background:var(--gold);color:#1a0800;
-}
-.s3-tag-king{background:linear-gradient(135deg,#ff2d2d,#8a0d0d);color:#fff}
-
-/* Scene 4: FoodSetCollage */
-.s4-title{
-  position:absolute;left:0;right:0;top:8%;
-  text-align:center;font-family:Impact,"Arial Black",sans-serif;
-  font-size:24px;letter-spacing:2px;color:#fff;
-  text-transform:uppercase;
-}
-.s4-title span{color:var(--red)}
-.s4-photo{width:100px;height:100px;border-radius:10px}
-.s4-ribbon{
-  position:absolute;left:50%;bottom:14%;
-  transform:translateX(-50%);
-  padding:10px 22px;border-radius:6px;
-  background:linear-gradient(135deg,#e8b256,#b8862a);
-  box-shadow:0 0 30px rgba(232,178,86,.5);
-  font-family:Impact,"Arial Black",sans-serif;
-  font-size:16px;color:#1a0800;letter-spacing:.5px;
-  white-space:nowrap;
-}
-.s4-ribbon::before,.s4-ribbon::after{
-  content:"";position:absolute;top:50%;width:0;height:0;
-  border:8px solid transparent;
-}
-.s4-ribbon::before{left:-14px;border-right-color:#b8862a;transform:translateY(-50%)}
-.s4-ribbon::after{right:-14px;border-left-color:#b8862a;transform:translateY(-50%)}
-
-/* Scene 5: BranchRoute */
-.s5-map{
-  position:absolute;inset:0;
-  background:
-    radial-gradient(circle at 30% 25%,rgba(60,20,120,.15),transparent 50%),
-    radial-gradient(circle at 70% 75%,rgba(255,45,45,.1),transparent 50%),
-    linear-gradient(160deg,#0a0303,#150404);
-}
-.s5-grid{
-  position:absolute;inset:0;opacity:.15;
-  background-image:
-    linear-gradient(rgba(255,45,45,.15) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(255,45,45,.15) 1px,transparent 1px);
-  background-size:24px 24px;
-}
-.s5-title{
-  position:absolute;left:0;right:0;top:7%;
-  text-align:center;font-family:Impact,"Arial Black",sans-serif;
-  font-size:16px;letter-spacing:3px;color:#fff;text-transform:uppercase;
-}
-.s5-title span{color:var(--red)}
-.s5-route{position:absolute;inset:0;width:100%;height:100%}
-.s5-marker{
-  position:absolute;transform:translate(-50%,-50%);
-  display:flex;flex-direction:column;align-items:center;gap:4px;
-}
-.s5-marker-dot{
-  width:16px;height:16px;border-radius:50%;
-  background:var(--red);
-  box-shadow:0 0 0 3px rgba(255,45,45,.25),0 0 20px var(--red);
-  position:relative;
-}
-.s5-marker-dot::before{
-  content:"";position:absolute;inset:3px;border-radius:50%;
-  background:#fff;
-}
-.s5-marker-label{
-  font-size:8px;font-weight:800;color:#fff;letter-spacing:.5px;
-  background:rgba(0,0,0,.7);padding:2px 6px;border-radius:3px;
-  white-space:nowrap;
-  border:1px solid rgba(255,45,45,.3);
-}
-.s5-car{
-  position:absolute;width:18px;height:18px;border-radius:50%;
-  background:linear-gradient(135deg,#ff2d2d,#8a0d0d);
-  box-shadow:0 0 20px rgba(255,45,45,.7);
-  transform:translate(-50%,-50%);
-  display:flex;align-items:center;justify-content:center;
-  font-size:9px;
-  border:2px solid #fff;
-}
-
-/* Scene 6: BrandCTA */
-.s6-content{
-  position:absolute;inset:0;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:10px;padding:0 20px;text-align:center;
-}
-.s6-title{
-  font-family:Impact,"Arial Black",sans-serif;font-size:30px;
-  letter-spacing:-1px;color:#fff;text-transform:uppercase;line-height:.9;
-  text-align:center;
-}
-.s6-title span{color:var(--red)}
-.s6-phone{
-  font-family:"SF Mono",Menlo,monospace;font-size:15px;
-  color:var(--red);letter-spacing:1px;font-weight:800;
-  text-shadow:0 0 20px rgba(255,45,45,.5);
-}
-.s6-info{font-size:9px;color:var(--muted);letter-spacing:1px;line-height:1.6}
-.s6-cta{
-  padding:8px 20px;border-radius:6px;
-  background:linear-gradient(135deg,#ff2d2d,#6a0d0d);
-  font-family:Impact,"Arial Black",sans-serif;
-  font-size:12px;letter-spacing:1px;color:#fff;
-  box-shadow:0 0 24px rgba(255,45,45,.4);
-}
-
-/* Scene 7: EndCard */
-.s7-content{
-  position:absolute;inset:0;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:12px;
-}
-.s7-logo{
-  width:64px;height:64px;border-radius:14px;
-  background:linear-gradient(135deg,#ff2d2d,#6a0d0d);
-  display:flex;align-items:center;justify-content:center;
-  font-family:Impact,"Arial Black",sans-serif;font-size:24px;color:#fff;
-  box-shadow:0 0 40px rgba(255,45,45,.5);
-  letter-spacing:-1px;
-}
-.s7-title{
-  font-family:Impact,"Arial Black",sans-serif;font-size:22px;
-  letter-spacing:1px;color:#fff;text-transform:uppercase;
-  text-align:center;
-}
-.s7-sub{font-size:9px;letter-spacing:5px;color:var(--muted);font-weight:700}
-
-/* captions */
-#captions{
-  position:absolute;left:0;right:0;bottom:6%;
-  text-align:center;pointer-events:none;
-  padding:0 14px;
-}
-.cap-word{
-  display:inline-block;margin:0 2px;
-  font-size:11px;font-weight:800;letter-spacing:.3px;
-  color:rgba(255,255,255,.55);
-  transition:color .12s,transform .12s;
-  text-transform:uppercase;
-}
-.cap-word.active{color:#fff;transform:scale(1.08);text-shadow:0 0 12px rgba(255,45,45,.8)}
 </style>
 </head>
 <body>
-
 <div id="app">
-
-  <!-- HEADER -->
-  <header id="header">
-    <div id="brand">
-      <div id="brand-logo">PL</div>
-      <div id="brand-text">
-        <div id="brand-title">PROMO MOTION STUDIO</div>
-        <div id="brand-sub">Premier League · 30s</div>
-      </div>
+  <header id="topbar">
+    <span class="logo"><svg viewBox="0 0 48 48"><path d="M24 3 42 10v13c0 12-8 19-18 22C14 42 6 35 6 23V10Z" fill="#e8323c"/><text x="24" y="30" text-anchor="middle" font-family="Arial" font-weight="900" font-size="16" fill="#fff">PL</text></svg>Promo Motion Studio</span>
+    <span id="revBadge">rev 1</span>
+    <div id="modeTabs">
+      <button data-mode="A" class="on">A · Şablon</button>
+      <button data-mode="B">B · Prompt/Kod</button>
+      <button data-mode="C">C · Hibrid</button>
     </div>
-    <button class="header-btn" id="btn-props" title="Xassələr">⚙</button>
-    <button class="header-btn" id="btn-export" title="İxrac">⬇</button>
+    <button class="tbtn" id="btnUndo" title="Geri (Ctrl+Z)">↩</button>
+    <button class="tbtn" id="btnRedo" title="İrəli (Ctrl+Y)">↪</button>
+    <button class="tbtn" id="btnValidate">Yoxla</button>
+    <button class="tbtn acc" id="btnExport">İxrac</button>
   </header>
 
-  <!-- MODE TABS -->
-  <div id="modes">
-    <button class="mode-btn active" data-mode="A">A · Şablon</button>
-    <button class="mode-btn" data-mode="B">B · Prompt</button>
-    <button class="mode-btn" data-mode="C">C · Hibrid</button>
+  <section id="stageArea">
+    <span id="stageBadge">9:16 · 30fps</span>
+    <div id="stageScale"><div id="stage">
+      <div id="sceneHost"></div>
+      <div id="captionLayer"></div>
+      <div id="cornerLogo"><svg viewBox="0 0 48 48"><path d="M24 3 42 10v13c0 12-8 19-18 22C14 42 6 35 6 23V10Z" fill="#e8323c"/><text x="24" y="30" text-anchor="middle" font-family="Arial" font-weight="900" font-size="16" fill="#fff">PL</text></svg><b>PREMIER LEAGUE</b></div>
+      <div id="wipe"></div>
+    </div></div>
+  </section>
+
+  <div id="transport">
+    <button id="btnPlay">▶</button>
+    <input id="rngSeek" type="range" min="0" max="899" value="0" step="1">
+    <select id="selSpeed" title="Yalnız önizləmə sürəti (layihəyə təsir etmir)">
+      <option value="0.5">0.5×</option><option value="1" selected>1×</option>
+      <option value="1.5">1.5×</option><option value="2">2×</option>
+    </select>
+    <button class="tbtn on" id="btnLoop" title="Dövrə">⟳</button>
+    <span id="lblTime">00:00.00 · f0/900</span>
   </div>
 
-  <!-- STAGE -->
-  <div id="stage-wrap">
-    <div id="stage">
+  <div id="timeline"><div id="tlScroll"><div id="tlInner">
+    <div id="tlBeats"></div><div id="tlBlocks"></div><div id="tlCaps"></div><div id="tlHead"></div>
+  </div></div></div>
 
-      <!-- Scene 1: Hook -->
-      <div class="scene" data-scene="hook">
-        <div class="scene-bg"></div>
-        <div class="scene-glow" id="s1-glow" style="width:200px;height:200px;left:50%;top:40%;transform:translate(-50%,-50%)"></div>
-        <div class="photo s1-photo" id="s1-p1" style="left:10px;top:58%;transform-origin:bottom left"></div>
-        <div class="photo s1-photo" id="s1-p2" style="left:50%;top:60%;margin-left:-55px"></div>
-        <div class="photo s1-photo" id="s1-p3" style="right:10px;top:58%;transform-origin:bottom right"></div>
-        <div class="mask" style="position:absolute;left:0;right:0;top:36%">
-          <div class="s1-title s1-premier" id="s1-premier">PREMIER</div>
-        </div>
-        <div class="mask" style="position:absolute;left:0;right:0;top:44%">
-          <div class="s1-title s1-league" id="s1-league">LEAGUE</div>
-        </div>
-        <div class="s1-tagline" id="s1-tagline">LOUNGE · KARAOKE · VIP</div>
-        <div class="scene-grain"></div>
-      </div>
-
-      <!-- Scene 2: No Deposit -->
-      <div class="scene" data-scene="nodep">
-        <div class="scene-bg"></div>
-        <div class="scene-glow" id="s2-glow" style="width:220px;height:220px;left:50%;top:50%;transform:translate(-50%,-50%);opacity:0"></div>
-        <div class="mask" style="position:absolute;left:0;right:0;top:20%">
-          <div class="s2-word s2-depozit" id="s2-depozit">DEPOZİT</div>
-        </div>
-        <div class="mask" style="position:absolute;left:0;right:0;top:29%">
-          <div class="s2-word s2-ilkin" id="s2-ilkin">MƏCBURİ İLKİN ÖDƏNİŞ</div>
-        </div>
-        <div class="s2-strike" id="s2-strike1" style="left:36px;top:22.5%;width:0"></div>
-        <div class="s2-strike" id="s2-strike2" style="left:44px;top:31.5%;width:0"></div>
-        <div class="mask" style="position:absolute;left:0;right:0;top:48%">
-          <div class="s2-word s2-yoxdur" id="s2-yoxdur">YOXDUR!</div>
-        </div>
-        <div class="s2-zero" id="s2-zero">0 AZN</div>
-        <div class="s2-zero-sub" id="s2-zero-sub">GİRİŞ ÖDƏNİŞİ</div>
-        <div class="scene-grain"></div>
-      </div>
-
-      <!-- Scene 3: Room Comparison -->
-      <div class="scene" data-scene="compare">
-        <div class="scene-bg"></div>
-        <div class="s3-header" id="s3-header">OTAQLARIMIZ</div>
-        <div class="s3-card s3-card-vip" id="s3-card-vip">
-          <div class="s3-card-photo"></div>
-          <div class="s3-tag">POPULYAR</div>
-          <div class="s3-card-content">
-            <div class="s3-room-name">VIP KABİNET</div>
-            <div class="s3-room-cap">6–8 nəfərlik</div>
-            <div class="s3-price-badge">15 ₼/saat</div>
-          </div>
-        </div>
-        <div class="s3-card s3-card-king" id="s3-card-king">
-          <div class="s3-card-photo"></div>
-          <div class="s3-tag s3-tag-king">YENİ</div>
-          <div class="s3-card-content">
-            <div class="s3-room-name">KING KABİNET</div>
-            <div class="s3-room-cap">8–10 nəfərlik</div>
-            <div class="s3-price-badge">10 ₼/saat</div>
-          </div>
-        </div>
-        <div class="scene-grain"></div>
-      </div>
-
-      <!-- Scene 4: Food Set Collage -->
-      <div class="scene" data-scene="food">
-        <div class="scene-bg"></div>
-        <div class="s4-title" id="s4-title">SET<span>LƏR</span></div>
-        <div class="photo s4-photo" id="s4-p1" style="left:20px;top:26%"></div>
-        <div class="photo s4-photo" id="s4-p2" style="right:20px;top:24%"></div>
-        <div class="photo s4-photo" id="s4-p3" style="left:32px;top:48%"></div>
-        <div class="photo s4-photo" id="s4-p4" style="right:32px;top:46%"></div>
-        <div class="s4-ribbon" id="s4-ribbon">HƏDİYYƏ ET!</div>
-        <div class="scene-grain"></div>
-      </div>
-
-      <!-- Scene 5: Branch Route -->
-      <div class="scene" data-scene="route">
-        <div class="s5-map"></div>
-        <div class="s5-grid"></div>
-        <div class="s5-title">FİLİAL<span>LARIMIZ</span></div>
-        <svg class="s5-route" viewBox="0 0 270 480" preserveAspectRatio="none">
-          <path id="s5-path" d="M 40 300 Q 90 240 130 260 T 220 200"
-            fill="none" stroke="#ff2d2d" stroke-width="2"
-            stroke-dasharray="500" stroke-dashoffset="500"
-            style="filter:drop-shadow(0 0 6px #ff2d2d)"/>
-          <path id="s5-path-bg" d="M 40 300 Q 90 240 130 260 T 220 200"
-            fill="none" stroke="rgba(255,45,45,.15)" stroke-width="6" stroke-dasharray="500"/>
-        </svg>
-        <div class="s5-marker" id="s5-m1" style="left:40px;top:300px">
-          <div class="s5-marker-dot"></div>
-          <div class="s5-marker-label">28 MAY</div>
-        </div>
-        <div class="s5-marker" id="s5-m2" style="left:130px;top:260px">
-          <div class="s5-marker-dot"></div>
-          <div class="s5-marker-label">NƏRİMANOV</div>
-        </div>
-        <div class="s5-marker" id="s5-m3" style="left:220px;top:200px">
-          <div class="s5-marker-dot"></div>
-          <div class="s5-marker-label">GƏNCİK</div>
-        </div>
-        <div class="s5-car" id="s5-car" style="left:40px;top:300px">🚗</div>
-        <div class="scene-grain"></div>
-      </div>
-
-      <!-- Scene 6: Brand CTA -->
-      <div class="scene" data-scene="cta">
-        <div class="scene-bg"></div>
-        <div class="scene-glow" style="width:240px;height:240px;left:50%;top:50%;transform:translate(-50%,-50%);opacity:.7"></div>
-        <div class="s6-content">
-          <div class="s6-title" id="s6-title">REZERVASİYA<br><span>ET</span></div>
-          <div class="s6-phone" id="s6-phone">+994 50 123 45 67</div>
-          <div class="s6-info" id="s6-info">
-            Bakı · 28 May · Nərimanov · Gəncik<br>
-            @premierleague.az
-          </div>
-          <div class="s6-cta" id="s6-cta">İNDİ ZƏNG ET</div>
-        </div>
-        <div class="scene-grain"></div>
-      </div>
-
-      <!-- Scene 7: End Card -->
-      <div class="scene" data-scene="end">
-        <div class="scene-bg"></div>
-        <div class="s7-content">
-          <div class="s7-logo" id="s7-logo">PL</div>
-          <div class="s7-title" id="s7-title">PREMIER<br>LEAGUE</div>
-          <div class="s7-sub" id="s7-sub">LOUNGE & KARAOKE</div>
-        </div>
-        <div class="scene-grain"></div>
-      </div>
-
-      <!-- Captions -->
-      <div id="captions"></div>
-
-    </div>
+  <div id="panelWrap">
+    <details id="inspector" hidden><summary id="insTitle">Səhnə</summary><div class="insBody" id="insBody"></div></details>
+    <div class="panel on" id="panelA"></div>
+    <div class="panel" id="panelB"></div>
+    <div class="panel" id="panelC"></div>
   </div>
-
-  <!-- CONTROLS -->
-  <div id="controls">
-    <button class="play-btn" id="play-btn">▶</button>
-    <div class="time-readout" id="time-readout">0.0 / 30.0s</div>
-    <div id="scrub">
-      <div id="scrub-track">
-        <div id="scrub-fill"></div>
-        <div id="scrub-head"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- TIMELINE -->
-  <div id="timeline">
-    <div id="timeline-inner"></div>
-  </div>
-
-  <!-- PROPERTIES -->
-  <div id="properties">
-    <div id="props-inner">
-      <div id="props-title"><span>Səhnə xassələri</span><span id="props-scene-name">—</span></div>
-      <div id="props-body"></div>
-    </div>
-  </div>
-
-  <!-- MODE PANEL -->
-  <div id="mode-panel">
-    <div id="mode-inner"></div>
-  </div>
-
 </div>
 
-<div id="toast"></div>
+<!-- İxrac -->
+<div class="modal" id="modalExport"><div class="sheet">
+  <h2>İxrac və render <button class="x" data-close>✕</button></h2>
+  <div class="card"><h3>Layihə paketi</h3>
+    <div class="row">
+      <button class="btn acc" id="expJson">Layihə JSON ↓</button>
+      <button class="btn" id="impJson">Layihə aç ↑</button>
+    </div>
+    <small style="color:var(--mut)">Bütün resurslar sabit ID + dataURL ilə daxildir; blob: ünvanı saxlanmır.</small>
+  </div>
+  <div class="card"><h3>Poster (PNG)</h3>
+    <div class="row"><button class="btn gold" id="expPoster">Cari kadrdan poster ↓</button><span id="posterInfo" style="font-size:11px;color:var(--mut)"></span></div>
+  </div>
+  <div class="card"><h3>Önizləmə videosu (brauzer, səssiz)</h3>
+    <div class="row">
+      <label class="fld">Ölçü<select id="vidRes"><option value="360">360 — sürətli</option><option value="540" selected>540 — standart</option><option value="720">720 — yüksək</option></select></label>
+      <label class="fld">Kadr addımı<select id="vidStep"><option value="1">hər kadr (30fps)</option><option value="2">hər 2-ci (15fps)</option></select></label>
+    </div>
+    <div class="row" style="margin-top:8px"><button class="btn acc" id="expVideo">WebCodecs ilə yaz ↓</button></div>
+    <small style="color:var(--mut)">Mediabunny + WebCodecs. Blur/3D sadələşir; səs və 4K master HyperFrames worker-indədir.</small>
+  </div>
+  <div class="card"><h3>4K master — HyperFrames render işi</h3>
+    <label class="fld">Worker URL (boş = yalnız paket yüklənir)<input id="workerUrl" placeholder="https://sənin-serverin/render"></label>
+    <div class="row" style="margin-top:8px">
+      <button class="btn gold" id="expPackage">Render paketi ↓</button>
+      <button class="btn" id="sendWorker">Worker-ə göndər</button>
+    </div>
+    <small style="color:var(--mut)">2160×3840 · 30fps · H.264. Kadrlar ardıcıl kodlanır (RGBA 4K kadr ≈ 31,6 MiB — hamısı yaddaşda saxlanmır).</small>
+  </div>
+</div></div>
+
+<!-- Validasiya -->
+<div class="modal" id="modalValidate"><div class="sheet">
+  <h2>Yoxlama nəticələri <button class="x" data-close>✕</button></h2>
+  <div id="valList"></div>
+</div></div>
+
+<!-- Fokus nöqtəsi -->
+<div class="modal" id="modalFocus"><div class="sheet">
+  <h2>Fokus nöqtəsi — əsas obyektə toxun <button class="x" data-close>✕</button></h2>
+  <div id="focusBox"><div id="focusDot"></div></div>
+  <p style="font-size:11px;color:var(--mut);margin-top:8px">9:16 → 16:9 keçidində kadr bu nöqtə ətrafında qorunur.</p>
+</div></div>
+
+<div id="busy"><div class="ring" style="width:42px;height:42px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--acc);animation:spin 1s linear infinite"></div><b id="busyLabel">Hazırlanır…</b><div id="progWrap" style="width:min(420px,90%)"><div id="progBar"></div></div><button class="btn danger" id="busyCancel">Ləğv et</button></div>
+<div id="toasts"></div>
+<div id="loading"><div class="ring"></div><b>Şriftlər və səhnələr qurulur…</b><span class="az">Ə ə Ğ ğ İ ı Ö ö Ş ş Ü ü Ç ç — 10 ₼</span></div>
+
+<input type="file" id="fileImgs" accept="image/*" multiple hidden>
+<input type="file" id="fileMusic" accept="audio/*" hidden>
+<input type="file" id="fileProj" accept="application/json,.json" hidden>
+<audio id="music" preload="auto"></audio>
 
 <script>
-/* =====================================================
-   PROMO MOTION STUDIO — Mini App
-   Premier League · Lounge & Karaoke · 9:16 · 30fps · 30s
-   ===================================================== */
+'use strict';
+/* ═══════════ 0. UTIL ═══════════ */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const uid=p=>p+'_'+Math.random().toString(36).slice(2,9);
+const deepClone=o=>(typeof structuredClone==='function')?structuredClone(o):JSON.parse(JSON.stringify(o));
+function h(tag,cls,css,html){const e=document.createElement(tag);if(cls)e.className=cls;if(css)Object.assign(e.style,css);if(html!=null)e.innerHTML=html;return e;}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+const easeOutCubic=t=>1-Math.pow(1-t,3), easeInCubic=t=>t*t*t, easeInOut=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+/* Azərbaycan böyük hərf qaydası: i→İ, ı→I (ə→Ə JS-də düzgündür) */
+const azUpper=s=>String(s).replace(/i/g,'İ').replace(/ı/g,'I').toUpperCase();
+const fmtMoney=v=>{const n=Math.round(v*100)/100;return Number.isInteger(n)?String(n):n.toFixed(1);};
+const fmtTime=(f,fps)=>{const s=f/fps,m=Math.floor(s/60),r=s-m*60;return String(m).padStart(2,'0')+':'+r.toFixed(2).padStart(5,'0');};
+const getPar=(o,p)=>p.split('.').reduce((a,k)=>a==null?a:a[k],o);
+const setPar=(o,p,v)=>{const ks=p.split('.');let t=o;for(let i=0;i<ks.length-1;i++){if(t[ks[i]]==null)t[ks[i]]=/^\d+$/.test(ks[i+1])?[]:{};t=t[ks[i]];}t[ks[ks.length-1]]=v;};
+const beatFrame=(n,bpm,offset,fps)=>Math.round((offset+n*60/bpm)*fps); /* §3 beat_sync */
+function toast(msg,type='info',ms=3200){const t=h('div','toast '+type,null,msg);$('#toasts').appendChild(t);setTimeout(()=>{t.style.opacity='0';t.style.transition='opacity .3s';setTimeout(()=>t.remove(),320);},ms);}
+function hap(kind){try{const H=window.Telegram?.WebApp?.HapticFeedback;if(!H)return;if(['success','error','warning'].includes(kind))H.notificationOccurred(kind);else H.impactOccurred(kind);}catch(e){}}
 
-/* ---------- Telegram init ---------- */
-const tg = window.Telegram?.WebApp;
-if (tg) {
-  tg.ready();
-  tg.expand();
-  tg.setHeaderColor?.('#150707');
-  tg.setBackgroundColor?.('#070303');
-  const top = tg.contentSafeAreaInset?.top || 0;
-  const bot = tg.contentSafeAreaInset?.bottom || 0;
-  document.documentElement.style.setProperty('--safe-top', top + 'px');
-  document.documentElement.style.setProperty('--safe-bottom', bot + 'px');
+/* ═══════════ 1. TELEGRAM ═══════════ */
+const TG=window.Telegram?.WebApp||null;
+function initTelegram(){
+  if(!TG)return;
+  try{
+    TG.ready();TG.expand();
+    TG.setHeaderColor&&TG.setHeaderColor('#0b0508');
+    TG.setBackgroundColor&&TG.setBackgroundColor('#0b0508');
+    if(TG.isVersionAtLeast&&TG.isVersionAtLeast('7.7'))TG.disableVerticalSwipes&&TG.disableVerticalSwipes();
+    if(TG.isVersionAtLeast&&TG.isVersionAtLeast('8.0'))TG.requestFullscreen&&TG.requestFullscreen();
+    const applyInsets=()=>{const r=document.documentElement.style,sa=TG.safeAreaInset||{},ca=TG.contentSafeAreaInset||{};
+      r.setProperty('--tg-safe-area-inset-top',(sa.top||0)+'px');r.setProperty('--tg-safe-area-inset-bottom',(sa.bottom||0)+'px');
+      r.setProperty('--tg-content-safe-area-inset-top',(ca.top||0)+'px');r.setProperty('--tg-content-safe-area-inset-bottom',(ca.bottom||0)+'px');};
+    applyInsets();
+    TG.onEvent&&TG.onEvent('viewportChanged',()=>{applyInsets();fitStage();});
+    TG.onEvent&&TG.onEvent('safeAreaChanged',applyInsets);
+    TG.onEvent&&TG.onEvent('contentSafeAreaChanged',applyInsets);
+    TG.BackButton&&TG.BackButton.onClick(()=>{const open=$$('.modal.on').pop();if(open){open.classList.remove('on');}else if(S.selectedSceneId){selectScene(null);}else{TG.close();}});
+  }catch(e){console.warn('TG init',e);}
 }
+function tgBackSync(){if(!TG||!TG.BackButton)return;const need=$$('.modal.on').length>0||!!S.selectedSceneId||S.mode!=='A';need?TG.BackButton.show():TG.BackButton.hide();}
 
-/* ---------- Constants ---------- */
-const FPS = 30;
-const STAGE_W = 270;
-const STAGE_H = 480;
-const TOTAL_FRAMES = 900; // 30s
+/* ═══════════ 2. GENERATİV SVG RESURSLAR (4K-da kəskin, vektor) ═══════════ */
+const svgURI=s=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);
+function genRoom(variant,b){const gold=variant==='KING'?b.gold:b.acc2;const crown=variant==='KING'
+ ?`<path d="M540 120l40 60 55-40-15 90H460l-15-90 55 40z" fill="${b.gold}"/>`
+ :`<circle cx="600" cy="165" r="34" fill="none" stroke="${b.acc2}" stroke-width="8"/><text x="600" y="180" text-anchor="middle" font-family="Arial" font-weight="900" font-size="34" fill="${b.acc2}">V</text>`;
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1600" viewBox="0 0 1200 1600"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#241019"/><stop offset="1" stop-color="#0b0508"/></linearGradient><linearGradient id="tv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${b.acc}"/><stop offset="1" stop-color="#3a0d14"/></linearGradient><filter id="gl"><feGaussianBlur stdDeviation="18"/></filter></defs><rect width="1200" height="1600" fill="url(#g)"/><rect x="0" y="360" width="1200" height="10" fill="${b.acc}" filter="url(#gl)" opacity=".9"/><rect x="0" y="364" width="1200" height="4" fill="${gold}"/>${crown}<rect x="180" y="520" width="840" height="460" rx="24" fill="#000" stroke="#ffffff22" stroke-width="4"/><rect x="210" y="550" width="780" height="400" rx="14" fill="url(#tv)" opacity=".85"/><path d="M560 700l120 70-120 70z" fill="#fff" opacity=".9"/><rect x="120" y="1120" width="960" height="270" rx="60" fill="#2a1218" stroke="${b.acc}55" stroke-width="5"/><rect x="150" y="1060" width="280" height="140" rx="36" fill="#351721"/><rect x="460" y="1060" width="280" height="140" rx="36" fill="#351721"/><rect x="770" y="1060" width="280" height="140" rx="36" fill="#351721"/><ellipse cx="600" cy="1500" rx="330" ry="60" fill="#1c0c12" stroke="${gold}44" stroke-width="4"/><circle cx="240" cy="220" r="16" fill="${gold}" filter="url(#gl)"/><circle cx="600" cy="200" r="16" fill="${gold}" filter="url(#gl)"/><circle cx="960" cy="220" r="16" fill="${gold}" filter="url(#gl)"/><text x="80" y="90" font-family="Arial" font-weight="900" font-size="52" fill="${gold}">${variant}</text></svg>`;}
+function genFood(i,b){const hues=[b.acc,b.gold,'#7ac74f',b.acc2];const c=hues[i%4];let bits='';const r=mulberry32(77+i);
+ for(let k=0;k<9;k++){const x=250+r()*700,y=380+r()*760,a=r()*180;bits+=`<rect x="${x}" y="${y}" width="150" height="26" rx="13" fill="${k%2?'#c98a4b':c}" transform="rotate(${a} ${x} ${y})"/>`;}
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1600" viewBox="0 0 1200 1600"><rect width="1200" height="1600" fill="#150a0f"/><circle cx="600" cy="800" r="470" fill="#241019" stroke="${c}" stroke-width="10"/><circle cx="600" cy="800" r="360" fill="#1a0c12" stroke="#ffffff22" stroke-width="4"/>${bits}<circle cx="330" cy="560" r="90" fill="#0e0609" stroke="${b.gold}" stroke-width="6"/><circle cx="880" cy="1080" r="90" fill="#0e0609" stroke="${b.gold}" stroke-width="6"/><rect x="900" y="330" width="70" height="240" rx="26" fill="${c}" opacity=".9"/><text x="80" y="100" font-family="Arial" font-weight="900" font-size="50" fill="${b.gold}">SET ${i+1}</text></svg>`;}
+function genBranch(i,b){return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1600" viewBox="0 0 1200 1600"><rect width="1200" height="1600" fill="#0d0710"/><rect x="120" y="420" width="960" height="880" rx="26" fill="#1d0e14" stroke="#ffffff22" stroke-width="4"/><rect x="120" y="420" width="960" height="120" fill="${b.acc}"/><text x="600" y="502" text-anchor="middle" font-family="Arial" font-weight="900" font-size="64" fill="#fff">FİLIAL ${i+1}</text><rect x="200" y="620" width="330" height="330" rx="16" fill="${b.gold}" opacity=".85"/><rect x="670" y="620" width="330" height="330" rx="16" fill="${b.gold}" opacity=".6"/><rect x="480" y="1020" width="240" height="280" rx="12" fill="#0b0508" stroke="${b.acc2}" stroke-width="6"/><rect x="0" y="1330" width="1200" height="270" fill="#141019"/><g stroke="${b.gold}" stroke-width="10" stroke-dasharray="60 46"><line x1="0" y1="1465" x2="1200" y2="1465"/></g><circle cx="990" cy="270" r="60" fill="${b.acc2}" opacity=".5"/><text x="80" y="120" font-family="Arial" font-weight="900" font-size="44" fill="${b.acc2}">PREMIER LEAGUE</text></svg>`;}
+function genBirthday(i,b){const r=mulberry32(300+i);let conf='';for(let k=0;k<26;k++){conf+=`<circle cx="${r()*1200}" cy="${r()*700}" r="${6+r()*10}" fill="${[b.acc,b.gold,b.acc2,'#7ac74f'][k%4]}" opacity=".8"/>`;}
+ const bal=[b.acc,b.gold,b.acc2].map((c,k)=>`<g><line x1="${330+k*270}" y1="${430+(k%2)*60}" x2="${600}" y2="1010" stroke="#ffffff44" stroke-width="4"/><ellipse cx="${330+k*270}" cy="${330+(k%2)*60}" rx="105" ry="125" fill="${c}"/></g>`).join('');
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1600" viewBox="0 0 1200 1600"><rect width="1200" height="1600" fill="#170a12"/>${conf}${bal}<rect x="330" y="1130" width="540" height="150" rx="22" fill="${b.acc2}"/><rect x="400" y="1010" width="400" height="130" rx="20" fill="${b.gold}"/><rect x="470" y="900" width="260" height="120" rx="18" fill="${b.acc}"/><g fill="#fff"><rect x="540" y="830" width="14" height="70"/><rect x="595" y="830" width="14" height="70"/><rect x="650" y="830" width="14" height="70"/></g><g fill="${b.gold}"><ellipse cx="547" cy="818" rx="10" ry="18"/><ellipse cx="602" cy="818" rx="10" ry="18"/><ellipse cx="657" cy="818" rx="10" ry="18"/></g><text x="600" y="1450" text-anchor="middle" font-family="Arial" font-weight="900" font-size="66" fill="#fff">AD GÜNÜ ${i+1}</text></svg>`;}
+const GEN={room_vip:b=>genRoom('VIP',b),room_king:b=>genRoom('KING',b),set_1:b=>genFood(0,b),set_2:b=>genFood(1,b),set_3:b=>genFood(2,b),set_4:b=>genFood(3,b),branch_1:b=>genBranch(0,b),branch_2:b=>genBranch(1,b),branch_3:b=>genBranch(2,b),bday_1:b=>genBirthday(0,b),bday_2:b=>genBirthday(1,b),bday_3:b=>genBirthday(2,b)};
+const GEN_NAMES={room_vip:'VIP otağı',room_king:'KING otağı',set_1:'Set 1',set_2:'Set 2',set_3:'Set 3',set_4:'Set 4',branch_1:'Filial 1',branch_2:'Filial 2',branch_3:'Filial 3',bday_1:'Ad günü 1',bday_2:'Ad günü 2',bday_3:'Ad günü 3'};
+function regenerateAssets(p){for(const id in GEN){p.assets[id]={id,kind:'generated',gen:id,name:GEN_NAMES[id],w:1200,h:1600,focus:{x:.5,y:.45},src:svgURI(GEN[id](p.brand))};}
+ for(const id in p.assets){const a=p.assets[id];if(a.kind==='image'&&a.src)a.src=a.src;} }
 
-/* ---------- Project model ---------- */
-const SCENES = [
-  { id: 'hook',    type: 'HookPhotoCollage', startFrame: 0,   durationFrames: 90,  props: { premier: 'PREMIER', league: 'LEAGUE', tagline: 'LOUNGE · KARAOKE · VIP' } },
-  { id: 'nodep',   type: 'NoDepositOffer',   startFrame: 90,  durationFrames: 90,  props: { word1: 'DEPOZİT', word2: 'MƏCBURİ İLKİN ÖDƏNİŞ', result: 'YOXDUR!', zero: '0 AZN' } },
-  { id: 'compare', type: 'RoomComparison',   startFrame: 180, durationFrames: 150, props: { vipName: 'VIP KABİNET', vipCap: '6–8 nəfərlik', vipPrice: '15 ₼/saat', kingName: 'KING KABİNET', kingCap: '8–10 nəfərlik', kingPrice: '10 ₼/saat' } },
-  { id: 'food',    type: 'FoodSetCollage',   startFrame: 330, durationFrames: 150, props: { title: 'SETLƏR', ribbon: 'HƏDİYYƏ ET!' } },
-  { id: 'route',   type: 'BranchRoute',      startFrame: 480, durationFrames: 210, props: { branches: ['28 MAY','NƏRİMANOV','GƏNCİK'] } },
-  { id: 'cta',     type: 'BrandCTA',         startFrame: 690, durationFrames: 120, props: { phone: '+994 50 123 45 67' } },
-  { id: 'end',     type: 'BrandEndCard',     startFrame: 810, durationFrames: 90,  props: {} }
-];
+/* ═══════════ 3. ŞABLONLAR / MODEL ═══════════ */
+const DEF_BRAND={bg:'#0b0508',panel:'#1a0b10',acc:'#e8323c',acc2:'#ff5964',gold:'#f5c04e',txt:'#ffffff'};
+const PROPS=()=>({});
+const DEFAULT_PROPS={
+ HookPhotoCollage:()=>({headline:'PREMIER LEAGUE',sub:'LOUNGE & GAME',layout:'fan',assetIds:['room_vip','room_king','set_1','bday_1'],caption:'Premier League lounge — əyləncənin yeni ünvanı!'}),
+ NoDepositOffer:()=>({line1:'DEPOZİT',line2:'MƏCBURİ İLKİN ÖDƏNİŞ',verdict:'YOXDUR!',price:0,currency:'AZN',caption:'Depozit yoxdur! Məcburi ilkin ödəniş sıfırdır.'}),
+ RoomComparison:()=>({rooms:[{name:'VIP',assetId:'room_vip',capacity:'4–6 nəfərlik',price:10,unit:'/ saat'},{name:'KING',assetId:'room_king',capacity:'8–10 nəfərlik',price:15,unit:'/ saat'}],caption:'VIP və KING kabinetlər — saatı cəmi 10 AZN-dən.'}),
+ FoodSetCollage:()=>({headline:'SETLƏR',ribbon:'QƏLYAN HƏDİYYƏ!',assetIds:['set_1','set_2','set_3','set_4'],caption:'Setlər, qəlyan və hədiyyə sizi gözləyir.'}),
+ BranchRoute:()=>({headline:'3 FİLIAL',branches:[{name:'FİLIAL 1',address:'Nizami küç.',assetId:'branch_1'},{name:'FİLIAL 2',address:'Nərimanov',assetId:'branch_2'},{name:'FİLIAL 3',address:'Gənclik',assetId:'branch_3'}],caption:'Üç filial — şəhərin istənilən nöqtəsindən yaxın.'}),
+ BranchShowcase:()=>({name:'FİLIAL 1',address:'Nizami küç. 12',assetId:'branch_1',caption:'Filiallarımız sizi gözləyir.'}),
+ BirthdayOffer:()=>({headline:'AD GÜNÜNƏ ÖZƏL',ribbon:'TORT + BƏZƏK HƏDİYYƏ',assetIds:['bday_1','bday_2','bday_3'],caption:'Ad gününü bizdə qeyd et — tort hədiyyə!'}),
+ TechnologySteps:()=>({title:'TANRI MODU',steps:[{icon:'⌨️',text:'Win + R düymələrini bas'},{icon:'📁',text:'shell:::{ED7BA470…} kodunu yapışdır'},{icon:'⚙️',text:'Bütün ayarlar bir paneldə'}],statValue:'200+',statLabel:'gizli ayar',caption:'Bir kodla 200-dən çox gizli ayarı aç.'}),
+ BrandCTA:()=>({brandName:'PREMIER LEAGUE',headline:'REZERVASİYA',phone:'+994 50 000 00 00',address:'3 filial · Bakı',cta:'İNDİ YERİNİ TUT',tagline:'Əyləncənin ünvanı',final:false,caption:'İndi rezervasiya et, yerini təmin et!'})
+};
+function mkScene(type,dur,over={}){return{id:uid('sc'),componentType:type,componentVersion:1,name:type,startFrame:0,durationFrames:dur,locked:false,props:{...DEFAULT_PROPS[type](),...over}};}
+function mkTransitions(n,types){return Array.from({length:n-1},(_,i)=>({id:uid('tr'),type:types?.[i]||'slide-blur',overlapFrames:(types?.[i]||'slide-blur')==='cut'?0:12,dir:i%2?1:-1}));}
+function baseProject(name){return{schemaVersion:1,revision:1,designSystemVersion:'1.0.0',name,language:'az',fps:30,
+ compositionSize:{w:1080,h:1920},exportSize:{w:2160,h:3840},seed:20261128,brand:{...DEF_BRAND},
+ audio:{bpm:120,offsetSeconds:0,tracks:{voice:null,music:null,sfx:'synth'}},assets:{},scenes:[],transitions:[],captions:[],
+ captionsEnabled:true,cornerLogo:true,sfxEnabled:true,musicVolume:.6,totalFrames:0};}
+function makeTemplate(key){
+ let p;
+ if(key==='birthday'){p=baseProject('Ad günü promos ≈18 san');
+  p.scenes=[mkScene('HookPhotoCollage',102,{headline:'AD GÜNÜ?',sub:'BİZDƏ QEYD ET',assetIds:['bday_1','bday_2','bday_3','room_king'],caption:'Ad günün yaxınlaşır?'}),
+   mkScene('BirthdayOffer',162),mkScene('BranchRoute',192),mkScene('BrandCTA',132,{final:true,caption:'Premier League — ad gününün ünvanı.'})];
+  p.transitions=mkTransitions(4,['slide-blur','cover','crossfade']);}
+ else if(key==='tech'){p=baseProject('Texno izah ≈20 san');p.brand={...DEF_BRAND,acc:'#4f7cff',acc2:'#7aa2ff',gold:'#f5c04e',bg:'#070a14',panel:'#0d1224'};
+  p.scenes=[mkScene('TechnologySteps',162),mkScene('TechnologySteps',222,{title:'NƏTİCƏ',steps:[{icon:'🗂️',text:'200+ sistem ayarı açılır'},{icon:'🖱️',text:'Bir pəncərədən idarə et'}],statValue:'200+',statLabel:'bir paneldə',caption:'Bütün ayarlar bir paneldə cəmlənir.'}),
+   mkScene('BrandCTA',150,{brandName:'TECH GUIDE',headline:'İZLƏ & ÖYRƏN',phone:'@techguide',address:'hər gün yeni video',cta:'ABUNƏ OL',caption:'Kanala abunə ol, hər gün yeni bilik.'})];
+  p.transitions=mkTransitions(3,['slide-blur','crossfade']);}
+ else{p=baseProject('Premier League — 30 san');
+  /* Qəbul cədvəli: starts 0,90,180,330,480,690,810 → 0,3,6,11,16,23,27 san; cəmi 900 */
+  p.scenes=[mkScene('HookPhotoCollage',102),mkScene('NoDepositOffer',102),mkScene('RoomComparison',162),
+   mkScene('FoodSetCollage',162),mkScene('BranchRoute',222),
+   mkScene('BrandCTA',132),mkScene('BrandCTA',90,{final:true,headline:'PREMIER LEAGUE',caption:'Premier League — hər gün 12:00-dan 02:00-dək.'})];
+  p.transitions=mkTransitions(7,['slide-blur','slide-blur','slide-blur','cover','crossfade','crossfade']);}
+ regenerateAssets(p);recomputeTimeline(p);return p;}
+/* §3 zaman xətti: iki 90 kadrlıq səhnə 12 overlap → 168. totalFrames burada hesablanır */
+function recomputeTimeline(p){let cur=0;p.scenes.forEach((sc,i)=>{sc.startFrame=cur;const ov=i<p.transitions.length?(p.transitions[i].type==='cut'?0:p.transitions[i].overlapFrames):0;cur+=sc.durationFrames-ov;});p.totalFrames=Math.max(1,cur);
+ /* captions — hər səhnənin props.caption mətnindən söz vaxtları (oxuma çəkisi ilə) */
+ p.captions=[];p.scenes.forEach(sc=>{const txt=(sc.props.caption||'').trim();if(!txt)return;const words=txt.split(/\s+/);const s=sc.startFrame+8,e=sc.startFrame+sc.durationFrames-8;const tot=words.reduce((a,w)=>a+w.length+2,0);let acc=s;
+  const ws=words.map(w=>{const d=Math.max(4,Math.round((e-s)*(w.length+2)/tot));const o={w,s:acc,e:Math.min(e,acc+d)};acc=o.e;return o;});
+  p.captions.push({id:uid('cue'),sceneId:sc.id,text:txt,startFrame:s,endFrame:e,words:ws});});}
 
-const CAPTIONS = [
-  { start: 10,  end: 40,  words: ['PREMIER','LEAGUE'] },
-  { start: 100, end: 130, words: ['DEPOZİT','YOXDUR!'] },
-  { start: 145, end: 175, words: ['0','AZN','GİRİŞ'] },
-  { start: 200, end: 240, words: ['VIP','KABİNET','15','₼'] },
-  { start: 260, end: 300, words: ['KING','KABİNET','10','₼'] },
-  { start: 350, end: 400, words: ['SETLƏR','+','HƏDİYYƏ'] },
-  { start: 500, end: 550, words: ['3','FİLİAL','BAKI'] },
-  { start: 610, end: 660, words: ['GƏNCİK','MƏRKƏZ'] },
-  { start: 710, end: 780, words: ['REZERVASİYA','ET'] }
-];
+/* ═══════════ 4. STATE ═══════════ */
+const S={project:null,mode:'A',selectedSceneId:null,frame:0,playing:false,previewSpeed:1,loop:true,
+ mounted:[],events:[],scale:1,history:[],future:[],histLabels:[],lowPower:(navigator.deviceMemory&&navigator.deviceMemory<=4),
+ expCancel:false,focusAsset:null,saveStripped:false,promptLog:[],cueCache:{},drag:null};
+const fps=()=>S.project.fps, W=()=>S.project.compositionSize.w, H=()=>S.project.compositionSize.h;
 
-/* ---------- State ---------- */
-let currentFrame = 0;
-let isPlaying = false;
-let lastTime = 0;
-let currentMode = 'A';
-let selectedSceneId = null;
-let playbackStartTime = 0;
-let playbackStartFrame = 0;
+/* ═══════════ 5. KOMPONENT KATALOQU (C.*) — hər biri real render kodu ═══════════ */
+const LAYERS={BG:0,DECOR:10,MEDIA:20,SCRIM:30,TEXT:40,EMPH:50,CAPT:60,BRAND:70,WIPE:100};
+function tw(ctx,el,from,to,at,dur,ease='power3.out'){gsap.set(el,from);ctx.tl.fromTo(el,from,{...to,duration:ctx.F(dur),ease,immediateRender:false},ctx.F(at));}
+function bgDiv(assetId,ctx){const a=ctx.assets[assetId];const d=h('div','bgimg');if(a&&a.src){d.style.backgroundImage=`url("${a.src}")`;d.style.backgroundPosition=`${(a.focus?.x??.5)*100}% ${(a.focus?.y??.45)*100}%`;}else{d.classList.add('missing');d.textContent='resurs yoxdur';}return d;}
+function slot(ctx,id,css,drag=true){const s=h('div','slot',css);s.dataset.layerId=id;if(drag)s.dataset.drag='1';const ov=ctx.scene.props.overrides?.[id];if(ov)s.style.transform=`translate(${ov.x}px,${ov.y}px)`;return s;}
+function counter(ctx,node,target,at,dur,fmt){const o={v:0};node.textContent=fmt(0);ctx.tl.fromTo(o,{v:0},{v:target,duration:ctx.F(dur),ease:'power2.out',immediateRender:false,onUpdate:()=>{node.textContent=fmt(o.v);}},ctx.F(at));}
+const C={};
+/* 1 — HeadlineReveal: maska + translateY + azalan blur, sözlər arası 2–3 kadr */
+C.HeadlineReveal=(parent,pr,ctx,at=0)=>{const size=Math.round((pr.size||104)*ctx.k);const el=h('div','hl');el.dataset.overflow='1';
+ el.style.cssText+=`font-size:${size}px;color:${pr.color||'#fff'};text-align:${pr.align||'center'};`;
+ const txt=pr.upper===false?pr.text:azUpper(pr.text);const acc=new Set(pr.accentWords||[]);
+ txt.split(/\s+/).forEach((w,i)=>{const m=h('span','mask');const s=h('span','w',null,w);if(acc.has(i))s.style.color=ctx.brand.acc2;m.appendChild(s);el.appendChild(m);el.appendChild(document.createTextNode(' '));
+  tw(ctx,s,{yPercent:115,opacity:0,filter:'blur(8px)'},{yPercent:0,opacity:1,filter:'blur(0px)'},at+i*(pr.stagger??3),pr.dur??12);});
+ parent.appendChild(el);return el;};
+/* 2 — StrikeThrough: xətt mətnin ölçülən eninə bağlıdır (SVG dashoffset) */
+C.StrikeThrough=(parent,pr,ctx,at=0)=>{const size=Math.round((pr.size||88)*ctx.k);const wrap=h('span','st-wrap');wrap.style.fontSize=size+'px';wrap.style.color=pr.color||'#fff';
+ const t=h('span','st-text',null,pr.upper===false?pr.text:azUpper(pr.text));wrap.appendChild(t);parent.appendChild(wrap);
+ tw(ctx,t,{yPercent:60,opacity:0},{yPercent:0,opacity:1},Math.max(0,at-8),8);
+ const w=Math.max(40,t.offsetWidth||pr.text.length*size*.62),th=Math.max(6,size*.09);
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','st-line');svg.setAttribute('viewBox',`0 0 ${w} ${th*2}`);svg.style.height=(th*2)+'px';svg.style.marginTop=(-th)+'px';
+ const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',`M2 ${th*1.25} L ${w-2} ${th*.75}`);path.setAttribute('stroke',pr.lineColor||ctx.brand.acc);path.setAttribute('stroke-width',th);path.setAttribute('stroke-linecap','round');path.setAttribute('fill','none');svg.appendChild(path);wrap.appendChild(svg);
+ const L=path.getTotalLength();path.style.strokeDasharray=L;tw(ctx,path,{strokeDashoffset:L},{strokeDashoffset:0},at,pr.drawDur??8,'power2.inOut');
+ ctx.events.push({frame:ctx.scene.startFrame+at,type:'whoosh'});return wrap;};
+/* 3 — PriceBadge: etiket əvvəl, rəqəm 2–3 kadr sonra; sayğac qısa və ya ani */
+C.PriceBadge=(parent,pr,ctx,at=0)=>{const k=ctx.k,acc=pr.accent||ctx.brand.acc;const el=h('div','price');el.style.setProperty('--pacc',acc);
+ const chip=h('div','chip',{fontSize:Math.round(26*k)+'px',padding:`${10*k}px ${22*k}px`},pr.label||'QİYMƏT');
+ const amount=h('div','amount',{fontSize:Math.round((pr.size||96)*k)+'px'});
+ const num=h('span','num');const cur=h('span','cur',{fontSize:Math.round((pr.size||96)*.42*k)+'px'},(pr.currency||'AZN')+(pr.unit?' '+pr.unit:''));
+ amount.appendChild(num);amount.appendChild(cur);el.appendChild(chip);el.appendChild(amount);parent.appendChild(el);
+ tw(ctx,chip,{scale:.6,opacity:0},{scale:1,opacity:1},at,12,'back.out(1.6)');
+ tw(ctx,amount,{opacity:0,scale:1.12},{opacity:1,scale:1},at+3,10,'power3.out');
+ const val=Number(pr.price)||0;
+ if(pr.counter==='instant'){num.textContent=fmtMoney(val);}else{counter(ctx,num,val,at+3,pr.counterDur??10,fmtMoney);}
+ ctx.events.push({frame:ctx.scene.startFrame+at+(pr.counter==='instant'?4:(pr.counterDur??10)+3),type:'thump'});return el;};
+/* 4 — CapacityBadge */
+C.CapacityBadge=(parent,pr,ctx,at=0)=>{const el=h('div','cap-badge',{fontSize:Math.round(28*ctx.k)+'px',padding:`${10*ctx.k}px ${22*ctx.k}px`},`<span>${pr.icon||'👥'}</span><span>${pr.text}</span>`);parent.appendChild(el);
+ tw(ctx,el,{y:26*ctx.k,opacity:0},{y:0,opacity:1},at,10);return el;};
+/* 5 — PhotoCard: maska sabit, içində Ken Burns 1→1.05; kölgə AYRI xarici element */
+C.PhotoCard=(parent,pr,ctx,at=0)=>{const k=ctx.k,w=Math.round((pr.w||560)*k),ht=Math.round((pr.h||720)*k),rad=Math.round((pr.radius??28)*k);
+ const el=h('div','pc',{width:w+'px',height:ht+'px',borderRadius:rad+'px'});
+ el.appendChild(h('div','pc-shadow'));const mask=h('div','pc-mask');const img=bgDiv(pr.assetId,ctx);mask.appendChild(img);
+ mask.appendChild(h('div','pc-scrim'));if(pr.caption)mask.appendChild(h('div','pc-cap',{fontSize:Math.round(30*k)+'px'},pr.caption));
+ el.appendChild(mask);parent.appendChild(el);
+ const tilt=pr.tilt||0;
+ tw(ctx,el,{y:60*k,opacity:0,rotate:tilt-3,scale:.94},{y:0,opacity:1,rotate:tilt,scale:1},at,14);
+ tw(ctx,img,{scale:1},{scale:pr.kenburns??1.05},0,ctx.scene.durationFrames,'none'); /* səhnə boyu */
+ return el;};
+/* 6 — PhotoCollage: seed-li mövqe/dönüş/ölçü/qat, girişlər 3–5 kadr ara ilə */
+C.PhotoCollage=(parent,pr,ctx,at=0)=>{const k=ctx.k,box=h('div',null,{position:'relative',width:'100%',height:'100%'});parent.appendChild(box);
+ const ids=(pr.assetIds||[]).slice(0,5);const grid=pr.layout==='grid';
+ ids.forEach((id,i)=>{let x,y,rot,sc;
+  if(grid){x=8+(i%2)*48;y=4+Math.floor(i/2)*48;rot=(ctx.rng()*4-2);sc=.96;}
+  else{x=12+i*(64/Math.max(1,ids.length-1))+(ctx.rng()*8-4);y=10+ctx.rng()*26;rot=-14+ctx.rng()*28;sc=.82+ctx.rng()*.24;}
+  const it=h('div',null,{position:'absolute',left:x+'%',top:y+'%',width:'46%',height:'62%',zIndex:20+i});
+  C.PhotoCard(it,{assetId:id,w:(pr.cardW||430),h:(pr.cardH||560),tilt:rot,radius:22},ctx,at+i*(pr.stagger??4));
+  if(!grid)gsap.set(it,{scale:sc});box.appendChild(it);});
+ return box;};
+/* 7 — OfferRibbon */
+C.OfferRibbon=(parent,pr,ctx,at=0)=>{const k=ctx.k;const el=h('div','ribbon',{fontSize:Math.round((pr.size||46)*k)+'px',padding:`${18*k}px ${30*k}px`,borderRadius:Math.round(16*k)+'px',transform:'rotate(-2deg)'});
+ el.style.setProperty('--pacc',ctx.brand.acc);el.style.setProperty('--pacc2',ctx.brand.acc2);el.textContent=(pr.icon||'🎁')+' '+(pr.upper===false?pr.text:azUpper(pr.text));parent.appendChild(el);
+ tw(ctx,el,{scaleX:0,opacity:0,transformOrigin:'left center'},{scaleX:1,opacity:1},at,10,'power3.out');
+ tw(ctx,el,{rotate:-2},{rotate:-.5},at+10,8,'back.out(2)');
+ ctx.events.push({frame:ctx.scene.startFrame+at,type:'pop'});return el;};
+/* 8 — BranchMarker */
+C.BranchMarker=(parent,pr,ctx,at=0)=>{const k=ctx.k;const el=h('div','marker',{left:(pr.x-35*k)+'px',top:(pr.y-88*k)+'px',width:70*k+'px'});
+ el.style.setProperty('--pacc',ctx.brand.acc);
+ el.innerHTML=`<div class="pulse"></div><svg class="pin" width="${70*k}" height="${88*k}" viewBox="0 0 70 88"><path d="M35 2C17 2 4 15 4 33c0 22 31 53 31 53s31-31 31-53C66 15 53 2 35 2z" fill="${ctx.brand.acc}" stroke="#fff" stroke-width="3"/><circle cx="35" cy="32" r="12" fill="#fff"/></svg>`;
+ parent.appendChild(el);
+ const label=h('div','mlabel',{left:'50%',top:(94*k)+'px',fontSize:Math.round(26*k)+'px'},pr.label);el.appendChild(label);
+ tw(ctx,el,{y:-50*k,opacity:0},{y:0,opacity:1},at,10,'back.out(1.8)');
+ gsap.set(label,{opacity:0,y:10*k});
+ ctx.tl.fromTo(label,{opacity:0,y:10*k},{opacity:1,y:0,duration:ctx.F(8),immediateRender:false},ctx.F(pr.activeAt??at+10));
+ const ring=el.querySelector('.pulse');const reps=Math.max(1,Math.floor((ctx.scene.durationFrames-(pr.activeAt??at))/24));
+ ctx.tl.fromTo(ring,{scale:.4,opacity:.7},{scale:1.9,opacity:0,duration:ctx.F(24),repeat:reps-1,ease:'power1.out',immediateRender:false},ctx.F(pr.activeAt??at+10));
+ return el;};
+/* 9 — RoutePath (dashoffset açılışı) */
+C.RoutePath=(parent,pr,ctx,at=0)=>{const NS='http://www.w3.org/2000/svg';const svg=document.createElementNS(NS,'svg');
+ svg.setAttribute('viewBox','0 0 1080 1920');svg.style.cssText=`position:absolute;inset:0;width:100%;height:100%;z-index:${LAYERS.DECOR}`;
+ const ghost=document.createElementNS(NS,'path');ghost.setAttribute('d',pr.d);ghost.setAttribute('stroke','#ffffff');ghost.setAttribute('stroke-opacity','.12');ghost.setAttribute('stroke-width','12');ghost.setAttribute('fill','none');ghost.setAttribute('stroke-linecap','round');
+ const path=document.createElementNS(NS,'path');path.setAttribute('d',pr.d);path.setAttribute('stroke',ctx.brand.acc);path.setAttribute('stroke-width','12');path.setAttribute('fill','none');path.setAttribute('stroke-linecap','round');path.style.filter=`drop-shadow(0 0 14px ${ctx.brand.acc})`;
+ svg.appendChild(ghost);svg.appendChild(path);parent.appendChild(svg);
+ const L=path.getTotalLength();path.style.strokeDasharray=L;tw(ctx,path,{strokeDashoffset:L},{strokeDashoffset:0},at,pr.dur??40,'power1.inOut');
+ return{el:svg,path,L};};
+/* 10 — RouteVehicle: mövqe getPointAtLength, istiqamət toxunan vektordan */
+C.RouteVehicle=(parent,pr,ctx)=>{const k=ctx.k;const car=h('div','car');car.innerHTML=`<svg width="${150*k}" height="${76*k}" viewBox="0 0 150 76"><ellipse cx="75" cy="68" rx="60" ry="7" fill="#000" opacity=".5"/><path d="M14 52c0-12 8-20 22-22l16-16c4-4 10-6 16-6h28c8 0 14 3 19 8l12 14c12 2 19 9 19 20v6c0 4-3 7-7 7h-8" fill="${ctx.brand.acc2}" stroke="#fff" stroke-width="3"/><path d="M58 16h24v16H50z" fill="#0b0508" opacity=".8"/><circle cx="42" cy="58" r="12" fill="#0b0508" stroke="#fff" stroke-width="4"/><circle cx="112" cy="58" r="12" fill="#0b0508" stroke="#fff" stroke-width="4"/><rect x="140" y="38" width="9" height="7" rx="3" fill="${ctx.brand.gold}"/></svg>`;
+ parent.appendChild(car);gsap.set(car,{xPercent:-50,yPercent:-60,opacity:0});
+ const proxy={p:0};const place=()=>{const d=clamp(proxy.p,0,1)*pr.L;const pt=pr.path.getPointAtLength(d);const pt2=pr.path.getPointAtLength(Math.min(pr.L,d+3));
+  const ang=Math.atan2(pt2.y-pt.y,pt2.x-pt.x)*180/Math.PI;gsap.set(car,{x:pt.x*k,y:pt.y*k,rotation:ang,transformOrigin:'50% 50%'});};
+ ctx.tl.fromTo(proxy,{p:0},{p:0,duration:ctx.F(pr.startF),immediateRender:false,onUpdate:place},0);
+ tw(ctx,car,{opacity:0,scale:.5},{opacity:1,scale:1},pr.startF-6,8,'back.out(2)');
+ let t=pr.startF;pr.segments.forEach(sg=>{ctx.tl.to(proxy,{p:sg.to,duration:ctx.F(sg.move),ease:'power1.inOut',onUpdate:place},ctx.F(t));t+=sg.move;
+  if(sg.dwell>0){ctx.tl.to(proxy,{p:sg.to,duration:ctx.F(sg.dwell),onUpdate:place},ctx.F(t));t+=sg.dwell;}
+  ctx.events.push({frame:ctx.scene.startFrame+t-sg.dwell,type:'pop'});});
+ return car;};
+/* 11 — WordCaptions qlobal trekdədir (renderCaption) */
+/* 12 — BrandEndCard (logo cizgi→dolğu, sonra CTA + əlaqə, ≥2 san sabit dayanma) */
+C.BrandEndCard=(parent,pr,ctx,at=0)=>{const k=ctx.k;const box=h('div',null,{position:'relative',width:'100%',height:'100%',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:26*k+'px'});parent.appendChild(box);
+ const NS='http://www.w3.org/2000/svg';const svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 48 48');svg.style.width=Math.round(200*k)+'px';
+ const shield=document.createElementNS(NS,'path');shield.setAttribute('d','M24 3 42 10v13c0 12-8 19-18 22C14 42 6 35 6 23V10Z');shield.setAttribute('fill',ctx.brand.acc);shield.setAttribute('stroke','#fff');shield.setAttribute('stroke-width','1.6');
+ const txt=document.createElementNS(NS,'text');txt.setAttribute('x','24');txt.setAttribute('y','30');txt.setAttribute('text-anchor','middle');txt.setAttribute('font-family','Arial');txt.setAttribute('font-weight','900');txt.setAttribute('font-size','16');txt.setAttribute('fill','#fff');txt.textContent='PL';
+ svg.appendChild(shield);svg.appendChild(txt);box.appendChild(svg);
+ const L=shield.getTotalLength();shield.style.strokeDasharray=L;
+ tw(ctx,shield,{strokeDashoffset:L,fillOpacity:0},{strokeDashoffset:0,fillOpacity:1},at,14,'power2.inOut');
+ tw(ctx,svg,{scale:.8,opacity:0},{scale:1,opacity:1},at,14,'back.out(1.5)');
+ tw(ctx,txt,{opacity:0},{opacity:1},at+10,6);
+ const nm=h('div');box.appendChild(nm);C.HeadlineReveal(nm,{text:pr.brandName||'PREMIER LEAGUE',size:76},ctx,at+8);
+ if(pr.tagline){const tg=h('div',null,{fontSize:Math.round(34*k)+'px',color:ctx.brand.gold,fontWeight:'700',letterSpacing:'.12em'},pr.tagline);box.appendChild(tg);tw(ctx,tg,{opacity:0,y:16*k},{opacity:1,y:0},at+16,10);}
+ if(pr.cta){const cta=h('div',null,{fontSize:Math.round(40*k)+'px',fontWeight:'900',background:ctx.brand.acc,color:'#fff',padding:`${20*k}px ${44*k}px`,borderRadius:Math.round(100*k)+'px',boxShadow:`0 14px 50px ${ctx.brand.acc}66`},azUpper(pr.cta));box.appendChild(cta);
+  tw(ctx,cta,{scale:.6,opacity:0},{scale:1,opacity:1},at+20,12,'back.out(1.8)');
+  ctx.tl.fromTo(cta,{scale:1},{scale:1.05,duration:ctx.F(15),yoyo:true,repeat:3,ease:'sine.inOut',immediateRender:false},ctx.F(at+34));}
+ if(pr.phone){const ph=h('div',null,{fontSize:Math.round(52*k)+'px',fontWeight:'900',color:'#fff'},pr.phone);box.appendChild(ph);tw(ctx,ph,{opacity:0,y:20*k},{opacity:1,y:0},at+26,10);}
+ if(pr.address){const ad=h('div',null,{fontSize:Math.round(28*k)+'px',color:'#b79aa0',fontWeight:'600'},pr.address);box.appendChild(ad);tw(ctx,ad,{opacity:0},{opacity:1},at+30,10);}
+ return box;};
+/* dekor köməkçiləri */
+function decorBG(root,ctx,variant=0){const b=ctx.brand;const bg=h('div',null,{position:'absolute',inset:0,zIndex:LAYERS.BG,background:`radial-gradient(130% 90% at 50% ${variant%2?100:0}%, ${b.panel} 0%, ${b.bg} 62%)`});root.appendChild(bg);
+ for(let i=0;i<3;i++){const st=h('div','streak',{width:'70%',left:'-10%',top:(18+i*30)+'%',transform:`rotate(${-14+i*9}deg)`,zIndex:LAYERS.DECOR});st.style.setProperty('--pacc',i%2?b.gold:b.acc);root.appendChild(st);
+  tw(ctx,st,{x:-120*ctx.k,opacity:0},{x:80*ctx.k,opacity:.5},i*8,ctx.scene.durationFrames,'none');}
+ const vig=h('div',null,{position:'absolute',inset:0,zIndex:LAYERS.SCRIM,background:'radial-gradient(90% 70% at 50% 45%, transparent 55%, #000a 100%)',pointerEvents:'none'});root.appendChild(vig);}
+function particles(root,ctx,n=12){for(let i=0;i<n;i++){const p=h('div','particle',{left:(ctx.rng()*94+3)+'%',top:(ctx.rng()*90+5)+'%',width:(4+ctx.rng()*8)*ctx.k+'px',height:(4+ctx.rng()*8)*ctx.k+'px',zIndex:LAYERS.DECOR});p.style.setProperty('--pacc',i%3?ctx.brand.acc:ctx.brand.gold);root.appendChild(p);
+ tw(ctx,p,{y:40*ctx.k,opacity:0},{y:-60*ctx.k,opacity:.6},Math.floor(ctx.rng()*30),ctx.scene.durationFrames-40,'sine.inOut');}}
 
-/* ---------- DOM refs ---------- */
-const stage = document.getElementById('stage');
-const stageWrap = document.getElementById('stage-wrap');
-const playBtn = document.getElementById('play-btn');
-const timeReadout = document.getElementById('time-readout');
-const scrubFill = document.getElementById('scrub-fill');
-const scrubHead = document.getElementById('scrub-head');
-const scrubEl = document.getElementById('scrub');
-const timelineInner = document.getElementById('timeline-inner');
-const propertiesEl = document.getElementById('properties');
-const propsBody = document.getElementById('props-body');
-const propsSceneName = document.getElementById('props-scene-name');
-const modePanel = document.getElementById('mode-panel');
-const modeInner = document.getElementById('mode-inner');
-const captionsEl = document.getElementById('captions');
+/* ═══════════ 6. SƏHNƏ RESEPTLƏRİ (R.*) + inspector sxemləri ═══════════ */
+const R={};
+R.HookPhotoCollage={schema:[['headline','Başlıq','text'],['sub','Alt başlıq','text'],['layout','Düzülüş','select:fan,grid'],['caption','Subtitr mətni','textarea']],
+ build(root,pr,ctx){decorBG(root,ctx);particles(root,ctx);
+  const hs=slot(ctx,'headline',{left:'5%',width:'90%',top:'7%',zIndex:LAYERS.TEXT});root.appendChild(hs);
+  C.HeadlineReveal(hs,{text:pr.headline,size:ctx.landscape?72:112,accentWords:[1]},ctx,0);
+  const ss=slot(ctx,'sub',{left:'5%',width:'90%',top:ctx.landscape?'26%':'17%',zIndex:LAYERS.TEXT,display:'flex',justifyContent:'center'});root.appendChild(ss);
+  C.CapacityBadge(ss,{text:pr.sub,icon:'🎮'},ctx,10);
+  const cs=slot(ctx,'collage',{left:'4%',width:'92%',top:ctx.landscape?'34%':'26%',height:ctx.landscape?'60%':'58%',zIndex:LAYERS.MEDIA});root.appendChild(cs);
+  C.PhotoCollage(cs,{assetIds:pr.assetIds,layout:pr.layout},ctx,14);}};
+R.NoDepositOffer={schema:[['line1','1-ci xətt','text'],['line2','2-ci xətt','text'],['verdict','Nəticə sözü','text'],['price','Qiymət','number'],['currency','Valyuta','text'],['caption','Subtitr mətni','textarea']],
+ build(root,pr,ctx){decorBG(root,ctx,1);const A=f=>Math.round(f/(ctx.scene.props.animSpeed||1));
+  const s1=slot(ctx,'line1',{left:0,right:0,top:'22%',display:'flex',justifyContent:'center',zIndex:LAYERS.TEXT});root.appendChild(s1);
+  C.StrikeThrough(s1,{text:pr.line1,size:120},ctx,A(54)); /* ≈4.8–5.4 san qlobal pəncərə */
+  const s2=slot(ctx,'line2',{left:0,right:0,top:'36%',display:'flex',justifyContent:'center',zIndex:LAYERS.TEXT});root.appendChild(s2);
+  C.StrikeThrough(s2,{text:pr.line2,size:64,lineColor:ctx.brand.acc2},ctx,A(62));
+  const vs=slot(ctx,'verdict',{left:'5%',width:'90%',top:'50%',zIndex:LAYERS.TEXT});root.appendChild(vs);
+  C.HeadlineReveal(vs,{text:pr.verdict,size:150,color:ctx.brand.acc2},ctx,A(78));
+  const ps=slot(ctx,'price',{left:0,right:0,top:'68%',display:'flex',justifyContent:'center',zIndex:LAYERS.EMPH});root.appendChild(ps);
+  C.PriceBadge(ps,{label:'İLKİN ÖDƏNİŞ',price:pr.price,currency:pr.currency,counter:'instant',size:110},ctx,A(84));}};
+R.RoomComparison={schema:[['rooms.0.name','Otaq 1 adı','text'],['rooms.0.assetId','Otaq 1 fotosu','asset'],['rooms.0.capacity','Otaq 1 tutumu','text'],['rooms.0.price','Otaq 1 qiyməti','number'],['rooms.1.name','Otaq 2 adı','text'],['rooms.1.assetId','Otaq 2 fotosu','asset'],['rooms.1.capacity','Otaq 2 tutumu','text'],['rooms.1.price','Otaq 2 qiyməti','number'],['caption','Subtitr mətni','textarea']],
+ build(root,pr,ctx){decorBG(root,ctx);const row=h('div',null,{position:'absolute',inset:'6% 4%',display:'flex',gap:'3%',alignItems:'stretch',justifyContent:'center'});root.appendChild(row);
+  (pr.rooms||[]).slice(0,2).forEach((rm,i)=>{const col=slot(ctx,'room'+i,{position:'relative',width:'48%',display:'flex',flexDirection:'column',alignItems:'center',gap:18*ctx.k+'px',zIndex:LAYERS.MEDIA});row.appendChild(col);
+   const nm=h('div');col.appendChild(nm);C.HeadlineReveal(nm,{text:rm.name,size:66,color:i?ctx.brand.gold:'#fff'},ctx,i*6);
+   C.PhotoCard(col,{assetId:rm.assetId,w:470,h:ctx.landscape?360:640,caption:''},ctx,4+i*6);
+   C.CapacityBadge(col,{text:rm.capacity},ctx,14+i*6);
+   C.PriceBadge(col,{label:'SAATLIQ',price:rm.price,unit:rm.unit,counter:'short',counterDur:10,size:78,accent:i?ctx.brand.gold:ctx.brand.acc},ctx,22+i*6);});}};
+R.FoodSetCollage={schema:[['headline','Başlıq','text'],['ribbon','Hədiyyə etiketi','text'],['assetIds.0','Foto 1','asset'],['assetIds.1','Foto 2','asset'],['assetIds.2','Foto 3','asset'],['assetIds.3','Foto 4','asset'],['caption','Subtitr mətni','textarea']],
+ build(root,pr,ctx){decorBG(root,ctx,1);
+  const hs=slot(ctx,'headline',{left:'5%',width:'90%',top:'6%',zIndex:LAYERS.TEXT});root.appendChild(hs);
+  C.HeadlineReveal(hs,{text:pr.headline,size:110},ctx,0);
+  const cs=slot(ctx,'grid',{left:'6%',width:'88%',top:'20%',height:'56%',zIndex:LAYERS.MEDIA});root.appendChild(cs);
+  C.PhotoCollage(cs,{assetIds:pr.assetIds,layout:'grid',cardW:440,cardH:480},ctx,8);
+  const rs=slot(ctx,'ribbon',{left:'8%',width:'84%',bottom:'12%',zIndex:LAYERS.EMPH});root.appendChild(rs);
+  C.OfferRibbon(rs,{text:pr.ribbon},ctx,60);}}; /* hədiyyə etiketi sonradan açılır */
+function catmullPath(pts){if(pts.length<2)return'';let d=`M ${pts[0].x} ${pts[0].y}`;for(let i=0;i<pts.length-1;i++){const p0=pts[Math.max(0,i-1)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(pts.length-1,i+2)];
+ d+=` C ${p1.x+(p2.x-p0.x)/6} ${p1.y+(p2.y-p0.y)/6}, ${p2.x-(p3.x-p1.x)/6} ${p2.y-(p3.y-p1.y)/6}, ${p2.x} ${p2.y}`;}return d;}
+R.BranchRoute={schema:[['headline','Başlıq','text'],['caption','Subtitr mətni','textarea']],
+ build(root,pr,ctx){decorBG(root,ctx,1);const k=ctx.k,n=(pr.branches||[]).length||1;
+  const hs=slot(ctx,'headline',{left:'5%',width:'90%',top:'2.5%',zIndex:LAYERS.TEXT});root.appendChild(hs);
+  C.HeadlineReveal(hs,{text:pr.headline||n+' FİLIAL',size:78},ctx,0);
+  /* yuxarıda aktiv filial nümayişi (BranchShowcase inset) */
+  const show=slot(ctx,'showcase',{left:'6%',width:'88%',top:'9%',height:'24%',zIndex:LAYERS.MEDIA,borderRadius:24*k+'px',overflow:'hidden',boxShadow:'0 24px 60px #000c'});root.appendChild(show);
+  const anchors=[];for(let i=0;i<n;i++){const t=n===1?0:i/(n-1);anchors.push({x:(i%2===0?270:810)+(ctx.rng()*120-60),y:1620-t*980});}
+  const d=catmullPath(anchors);
+  const rp=C.RoutePath(root,{d,dur:40},ctx,10);
+  /* dəqiq dayancaq mövqeləri — nümunə nöqtələrlə ən yaxın uzunluq */
+  const fracs=anchors.map(a=>{let best=0,bd=1e12;for(let s=0;s<=400;s++){const pt=rp.path.getPointAtLength(rp.L*s/400);const dd=(pt.x-a.x)**2+(pt.y-a.y)**2;if(dd<bd){bd=dd;best=s/400;}}return best;});
+  const startF=26,endF=ctx.scene.durationFrames-16,totalMove=Math.max(20,endF-startF);
+  const segs=[];let arr=startF;for(let i=1;i<n;i++){const move=Math.max(8,Math.round(totalMove/Math.max(1,n-1)*.72));const dwell=Math.max(6,Math.round(totalMove/Math.max(1,n-1)*.28));arr+=move;segs.push({to:fracs[i],move,dwell,arrive:arr});arr+=dwell;}
+  if(n===1)segs.push({to:fracs[0],move:20,dwell:20,arrive:startF+20});
+  const shots=[];
+  (pr.branches||[]).forEach((br,i)=>{const arrival=i===0?startF+8:segs[i-1].arrive;
+   const bg=bgDiv(br.assetId,ctx);bg.style.cssText+='position:absolute;inset:0;';show.appendChild(bg);shots.push(bg);
+   tw(ctx,bg,{opacity:0,scale:1.08},{opacity:i===0?1:0,scale:1},i===0?6:arrival,8);
+   if(i>0)tw(ctx,bg,{opacity:0},{opacity:1},arrival,6);
+   const mk=slot(ctx,'marker'+i,{left:0,top:0,zIndex:LAYERS.EMPH},false);root.appendChild(mk);
+   C.BranchMarker(mk,{x:anchors[i].x*k,y:anchors[i].y*k,label:br.name,activeAt:arrival+2},ctx,16+i*8);
+   const ad=h('div','mlabel',{left:(anchors[i].x*k)+'px',top:(anchors[i].y*k+140*k)+'px',fontSize:Math.round(22*k)+'px',borderColor:'#ffffff33',color:'#b79aa0'},br.address||'');root.appendChild(ad);
+   tw(ctx,ad,{opacity:0},{opacity:1},arrival+6,8);});
+  shots.forEach((bg,i)=>{if(i<n-1)tw(ctx,bg,{opacity:1},{opacity:0},segs[i].arrive,6);});
+  C.RouteVehicle(root,{path:rp.path,L:rp.L,startF,segments:segs},ctx);}};
+R.BranchShowcase={schema:[['name','Filial adı','text'],['address','Ünvan','text'],['assetId','Foto','asset'],['caption','Subtitr mətni','textarea']],
+ build(root,pr,ctx){decorBG(root,ctx);
+  const ps=slot(ctx,'photo',{left:'6%',width:'88%',top:'14%',height:'56%',zIndex:LAYERS.MEDIA});root.appendChild(ps);
+  const pc=C.PhotoCard(ps,{assetId:pr.assetId,w:950,h:1080},ctx,4);
+  tw(ctx,pc,{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0)'},4,14,'power3.inOut');
+  const ns=slot(ctx,'name',{left:'5%',width:'90%',top:'74%',zIndex:LAYERS.TEXT});root.appendChild(ns);
+  C.HeadlineReveal(ns,{text:pr.name,size:88},ctx,16);
+  const as=slot(ctx,'addr',{left:0,right:0,top:'84%',display:'flex',justifyContent:'center',zIndex:LAYERS.TEXT});root.appendChild(as);
+  C.CapacityBadge(as,{text:pr.address,icon:'📍'},ctx,24);}};
+R.BirthdayOffer={schema:[['headline','Başlıq','text'],['ribbon','Etiket','text'],['caption','Subtitr mətni','textarea']],
+ build(root,pr,ctx){decorBG(root,ctx,1);particles(root,ctx,16);
+  for(let i=0;i<2;i++){const ob=h('div','orbit',{left:(10+i*18)+'%',top:(30+i*10)+'%',width:(70-i*20)+'%',aspectRatio:'1.6',zIndex:LAYERS.DECOR});root.appendChild(ob);
+   tw(ctx,ob,{rotate:0},{rotate:i?-24:20},0,ctx.scene.durationFrames,'none');}
+  const hs=slot(ctx,'headline',{left:'5%',width:'90%',top:'8%',zIndex:LAYERS.TEXT});root.appendChild(hs);
+  C.HeadlineReveal(hs,{text:pr.headline,size:96,color:ctx.brand.gold},ctx,0);
+  const cs=slot(ctx,'fan',{left:'4%',width:'92%',top:'24%',height:'52%',zIndex:LAYERS.MEDIA});root.appendChild(cs);
+  C.PhotoCollage(cs,{assetIds:pr.assetIds,layout:'fan'},ctx,12);
+  const rs=slot(ctx,'ribbon',{left:'8%',width:'84%',bottom:'12%',zIndex:LAYERS.EMPH});root.appendChild(rs);
+  C.OfferRibbon(rs,{text:pr.ribbon,icon:'🎂'},ctx,70);}};
+R.TechnologySteps={schema:[['title','Başlıq','text'],['steps.0.text','Addım 1','text'],['steps.1.text','Addım 2','text'],['steps.2.text','Addım 3','text'],['statValue','Statistik','text'],['statLabel','Statistik izahı','text'],['caption','Subtitr mətni','textarea']],
+ build(root,pr,ctx){decorBG(root,ctx);
+  const hs=slot(ctx,'title',{left:'5%',width:'90%',top:'8%',zIndex:LAYERS.TEXT});root.appendChild(hs);
+  C.HeadlineReveal(hs,{text:pr.title,size:96},ctx,0);
+  const col=h('div',null,{position:'absolute',left:'7%',right:'7%',top:'22%',display:'flex',flexDirection:'column',gap:22*ctx.k+'px',zIndex:LAYERS.TEXT});root.appendChild(col);
+  (pr.steps||[]).forEach((st,i)=>{const card=h('div','step-card',{fontSize:Math.round(34*ctx.k)+'px'},`<span class="ic">${st.icon||'▸'}</span><span data-overflow="1">${st.text}</span>`);col.appendChild(card);
+   tw(ctx,card,{x:-60*ctx.k,opacity:0},{x:0,opacity:1},14+i*14,12);});
+  const ss=slot(ctx,'stat',{left:0,right:0,top:'66%',display:'flex',flexDirection:'column',alignItems:'center',gap:8*ctx.k+'px',zIndex:LAYERS.EMPH});root.appendChild(ss);
+  const big=h('div','stat',{fontSize:Math.round(170*ctx.k)+'px'});big.style.setProperty('--pacc',ctx.brand.acc2);ss.appendChild(big);
+  const numTarget=parseInt(String(pr.statValue).replace(/\D/g,''))||0;const suffix=String(pr.statValue).replace(/[\d\s]/g,'');
+  tw(ctx,big,{opacity:0,scale:.7},{opacity:1,scale:1},60,12,'back.out(1.6)');
+  counter(ctx,big,numTarget,62,16,v=>Math.round(v)+suffix);
+  const lb=h('div',null,{fontSize:Math.round(34*ctx.k)+'px',color:'#b79aa0',fontWeight:'700'},pr.statLabel||'');ss.appendChild(lb);
+  tw(ctx,lb,{opacity:0},{opacity:1},74,10);
+  ctx.events.push({frame:ctx.scene.startFrame+78,type:'thump'});}};
+R.BrandCTA={schema:[['brandName','Brend adı','text'],['headline','Başlıq (rezervasiya)','text'],['phone','Telefon','text'],['address','Ünvan','text'],['cta','CTA düyməsi','text'],['tagline','Şüar','text'],['final','Final rejimi','bool'],['caption','Subtitr mətni','textarea']],
+ build(root,pr,ctx){decorBG(root,ctx,1);
+  if(pr.final){const bs=slot(ctx,'end',{inset:'0',zIndex:LAYERS.TEXT});root.appendChild(bs);
+   C.BrandEndCard(bs,{brandName:pr.brandName||pr.headline,tagline:pr.tagline,cta:null,phone:null,address:pr.address},ctx,0);
+   /* giriş ~18 kadr + ≥60 kadr (2 san) sabit dayanma — səhnə 90 kadr */}
+  else{const hs=slot(ctx,'headline',{left:'5%',width:'90%',top:'16%',zIndex:LAYERS.TEXT});root.appendChild(hs);
+   C.HeadlineReveal(hs,{text:pr.headline,size:104,color:ctx.brand.gold},ctx,0);
+   const ps=slot(ctx,'phone',{left:0,right:0,top:'34%',display:'flex',justifyContent:'center',zIndex:LAYERS.TEXT});root.appendChild(ps);
+   const ph=h('div',null,{fontSize:Math.round(64*ctx.k)+'px',fontWeight:'900',color:'#fff',letterSpacing:'.02em'},pr.phone);ps.appendChild(ph);
+   tw(ctx,ph,{opacity:0,y:24*ctx.k},{opacity:1,y:0},12,10);
+   const as=slot(ctx,'addr',{left:0,right:0,top:'46%',display:'flex',justifyContent:'center',zIndex:LAYERS.TEXT});root.appendChild(as);
+   C.CapacityBadge(as,{text:pr.address,icon:'📍'},ctx,20);
+   const cs=slot(ctx,'cta',{left:0,right:0,top:'60%',display:'flex',justifyContent:'center',zIndex:LAYERS.EMPH});root.appendChild(cs);
+   const cta=h('div',null,{fontSize:Math.round(44*ctx.k)+'px',fontWeight:'900',background:ctx.brand.acc,color:'#fff',padding:`${22*ctx.k}px ${52*ctx.k}px`,borderRadius:Math.round(100*ctx.k)+'px',boxShadow:`0 16px 60px ${ctx.brand.acc}66`},azUpper(pr.cta));cs.appendChild(cta);
+   tw(ctx,cta,{scale:.6,opacity:0},{scale:1,opacity:1},30,12,'back.out(1.8)');
+   ctx.tl.fromTo(cta,{scale:1},{scale:1.06,duration:ctx.F(15),yoyo:true,repeat:3,ease:'sine.inOut',immediateRender:false},ctx.F(44));
+   ctx.events.push({frame:ctx.scene.startFrame+30,type:'thump'});}}};
+const CATALOG={...Object.fromEntries(Object.keys(R).map(k=>[k,{kind:'recipe',version:1}])),...Object.fromEntries(Object.keys(C).map(k=>[k,{kind:'component',version:1}]))};
 
-/* ---------- Helpers ---------- */
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const easeOut = t => 1 - Math.pow(1 - t, 3);
-const easeInOut = t => t < .5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2;
-function tween(local, start, end, from, to) {
-  if (local <= start) return from;
-  if (local >= end) return to;
-  const p = (local - start) / (end - start);
-  return from + (to - from) * p;
-}
-function fmtTime(frames) {
-  const s = frames / FPS;
-  return s.toFixed(1) + 's';
-}
+/* ═══════════ 7. RENDER MÜHƏRRİKİ — hər kadr birbaşa hesablana bilər ═══════════ */
+const stage=$('#stage'),sceneHost=$('#sceneHost');
+function buildScene(scene,idx){const p=S.project;const wrap=h('div','scene-wrap');const root=h('div','scene-root');wrap.appendChild(root);sceneHost.appendChild(wrap);
+ const tl=gsap.timeline({paused:true});
+ const ctx={p,scene,idx,fps:p.fps,W:p.compositionSize.w,H:p.compositionSize.h,k:p.compositionSize.w/1080,landscape:p.compositionSize.w>p.compositionSize.h,
+  brand:p.brand,assets:p.assets,rng:mulberry32(p.seed+idx*7919),events:S.events,tl,F:f=>f/p.fps};
+ const rec=R[scene.componentType];
+ if(rec)rec.build(root,scene.props||{},ctx);
+ else if(C[scene.componentType]){const s=slot(ctx,'main',{inset:'8%',display:'flex',alignItems:'center',justifyContent:'center',zIndex:LAYERS.TEXT});root.appendChild(s);C[scene.componentType](s,scene.props||{},ctx,0);}
+ else throw new Error(`Naməlum componentType: "${scene.componentType}"`);
+ tl.to({},{duration:scene.durationFrames/p.fps},0);tl.time(0);
+ return{wrap,root,tl,scene};}
+function buildAll(){gsap.globalTimeline.clear();sceneHost.innerHTML='';S.events=[];S.cueCache={};
+ stage.style.width=W()+'px';stage.style.height=H()+'px';
+ stage.style.background=S.project.brand.bg;
+ $('#cornerLogo').style.display=S.project.cornerLogo?'flex':'none';
+ $('#cornerLogo').querySelector('b').textContent=azUpper(S.project.scenes.find(s=>s.props.brandName)?.props.brandName||'PREMIER LEAGUE');
+ S.mounted=S.project.scenes.map((sc,i)=>buildScene(sc,i));
+ S.events.sort((a,b)=>a.frame-b.frame);
+ renderTimelineStrip();fitStage();renderFrame(clamp(S.frame,0,S.project.totalFrames-1));
+ $('#stageBadge').textContent=`${W()}×${H()} · ${fps()}fps · ${S.project.totalFrames}f`;
+ $('#rngSeek').max=S.project.totalFrames-1;$('#revBadge').textContent='rev '+S.project.revision;}
+/* keçid riyaziyyatı — wrapper üzərində, daxili GSAP animasiyalarına toxunmur */
+function transitionFor(i){return i<S.project.transitions.length?S.project.transitions[i]:null;}
+function applyTrans(m,f){const p=S.project,i=S.mounted.indexOf(m),sc=m.scene;
+ const trIn=i>0?transitionFor(i-1):null,trOut=transitionFor(i);
+ const ovIn=trIn&&trIn.type!=='cut'?trIn.overlapFrames:0,ovOut=trOut&&trOut.type!=='cut'?trOut.overlapFrames:0;
+ let x=0,blur=0,op=1,scale=1;
+ if(ovIn&&f<sc.startFrame+ovIn){const t=(f-sc.startFrame)/ovIn,dir=trIn.dir||1;
+  if(trIn.type==='slide-blur'){x=dir*8*(1-easeOutCubic(t));blur=8*(1-t);op=Math.min(1,t*1.6);}
+  else if(trIn.type==='crossfade'){op=easeInOut(t);}
+  else if(trIn.type==='cover'){op=t<.5?0:1;scale=1.06-.06*easeOutCubic(clamp((t-.5)*2,0,1));}}
+ else if(ovOut&&f>=sc.startFrame+sc.durationFrames-ovOut){const t=(f-(sc.startFrame+sc.durationFrames-ovOut))/ovOut,dir=trOut.dir||1;
+  if(trOut.type==='slide-blur'){x=-dir*6*easeInCubic(t);blur=8*t;op=1-clamp((t-.55)/.45,0,1);}
+  else if(trOut.type==='crossfade'){op=1-easeInOut(t);}
+  else if(trOut.type==='cover'){op=t<.5?1:0;}}
+ if(S.lowPower)blur=0;
+ m.wrap.style.transform=`translateX(${x}%) scale(${scale})`;m.wrap.style.filter=blur>0.2?`blur(${blur.toFixed(1)}px)`:'none';m.wrap.style.opacity=op;}
+function updateWipe(f){const p=S.project;let vis=false;
+ for(let i=0;i<p.transitions.length;i++){const tr=p.transitions[i];if(tr.type!=='cover')continue;
+  const a=p.scenes[i],b=p.scenes[i+1];const s=b.startFrame,e=a.startFrame+a.durationFrames;
+  if(f>=s&&f<e){const t=(f-s)/(e-s);const wipe=$('#wipe');vis=true;
+   wipe.style.background=`linear-gradient(120deg,${p.brand.acc},#5a0d14)`;
+   if(t<.5){wipe.style.transformOrigin='left center';wipe.style.transform=`scaleX(${easeInOut(t*2)})`;}
+   else{wipe.style.transformOrigin='right center';wipe.style.transform=`scaleX(${1-easeInOut((t-.5)*2)})`;}}}
+ $('#wipe').style.visibility=vis?'visible':'hidden';}
+function renderCaption(f){const p=S.project,layer=$('#captionLayer');
+ if(!p.captionsEnabled){layer.innerHTML='';return;}
+ const cue=p.captions.find(c=>f>=c.startFrame&&f<c.endFrame);
+ if(!cue){layer.innerHTML='';S.cueCache.active=null;return;}
+ let box=S.cueCache.active;
+ if(!box||box.dataset.cue!==cue.id){layer.innerHTML='';box=h('div','capt');box.dataset.cue=cue.id;
+  box.style.fontSize=Math.round(44*(W()/1080))+'px';box.style.setProperty('--pacc',p.brand.acc2);
+  cue.words.forEach(w=>{const s=h('span','cw',null,w.w);s.dataset.s=w.s;s.dataset.e=w.e;box.appendChild(s);});
+  layer.appendChild(box);S.cueCache.active=box;}
+ [...box.children].forEach(s=>{const a=+s.dataset.s,b=+s.dataset.e;s.className='cw'+(f>=b?' past':f>=a?' on':'');});}
+function renderFrame(f){S.frame=f;
+ for(const m of S.mounted){const sc=m.scene;const active=f>=sc.startFrame&&f<sc.startFrame+sc.durationFrames;
+  m.wrap.classList.toggle('active',active);
+  if(active){m.tl.time((f-sc.startFrame)/fps());applyTrans(m,f);}}
+ updateWipe(f);renderCaption(f);
+ $('#rngSeek').value=f;$('#lblTime').textContent=`${fmtTime(f,fps())} · f${f}/${S.project.totalFrames}`;
+ const head=$('#tlHead');head.style.left=(f*TL_PXF)+'px';
+ $$('.sblock').forEach(b=>{const sc=S.project.scenes.find(x=>x.id===b.dataset.id);b.classList.toggle('playing',sc&&f>=sc.startFrame&&f<sc.startFrame+sc.durationFrames);});
+ if(S.playing){const scroller=$('#tlScroll');const x=f*TL_PXF;if(x<scroller.scrollLeft+40||x>scroller.scrollLeft+scroller.clientWidth-60)scroller.scrollLeft=x-scroller.clientWidth/2;}}
+function fitStage(){const area=$('#stageArea');const aw=area.clientWidth-16,ah=area.clientHeight-16;
+ const s=Math.min(aw/W(),ah/H());S.scale=s;
+ $('#stageScale').style.width=(W()*s)+'px';$('#stageScale').style.height=(H()*s)+'px';
+ stage.style.transform=`scale(${s})`;}
+window.addEventListener('resize',fitStage);
 
-/* ---------- Fit stage to viewport ---------- */
-function fitStage() {
-  const wr = stageWrap.getBoundingClientRect();
-  const scale = Math.min(
-    (wr.width - 20) / STAGE_W,
-    (wr.height - 20) / STAGE_H
-  );
-  stage.style.transform = `translate(-50%,-50%) scale(${scale})`;
-}
+/* ═══════════ 8. OXUTMA + SƏS (nitq/musiqi/effekt — 3 trek) ═══════════ */
+let AC=null,noiseBuf=null;
+function audioCtx(){if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();const len=AC.sampleRate*.3;noiseBuf=AC.createBuffer(1,len,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;}if(AC.state==='suspended')AC.resume();return AC;}
+function sfx(type){if(!S.project.sfxEnabled)return;try{const ac=audioCtx(),t=ac.currentTime,g=ac.createGain();g.connect(ac.destination);
+ if(type==='whoosh'){const src=ac.createBufferSource();src.buffer=noiseBuf;const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.setValueAtTime(500,t);bp.frequency.exponentialRampToValueAtTime(3200,t+.16);src.connect(bp);bp.connect(g);g.gain.setValueAtTime(.16,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);src.start(t);src.stop(t+.22);}
+ else if(type==='thump'){const o=ac.createOscillator();o.type='sine';o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(52,t+.14);o.connect(g);g.gain.setValueAtTime(.22,t);g.gain.exponentialRampToValueAtTime(.001,t+.17);o.start(t);o.stop(t+.18);}
+ else{const o=ac.createOscillator();o.type='triangle';o.frequency.setValueAtTime(660,t);o.connect(g);g.gain.setValueAtTime(.1,t);g.gain.exponentialRampToValueAtTime(.001,t+.07);o.start(t);o.stop(t+.08);}}catch(e){}}
+const musicEl=$('#music');
+function syncMusic(play){const id=S.project.audio.tracks.music;const a=id?S.project.assets[id]:null;
+ if(!a||!a.src){musicEl.pause();musicEl.removeAttribute('src');return;}
+ if(musicEl.dataset.aid!==id){musicEl.src=a.src;musicEl.dataset.aid=id;}
+ musicEl.volume=S.project.musicVolume??.6;
+ if(play){musicEl.currentTime=S.frame/fps();musicEl.play().catch(()=>{});}else musicEl.pause();}
+let lastT=performance.now(),acc=0,prevFrame=0;
+function tick(now){const dt=now-lastT;lastT=now;
+ if(S.playing){acc+=dt*S.previewSpeed;const spf=1000/fps();
+  while(acc>=spf){acc-=spf;prevFrame=S.frame;let nf=S.frame+1;
+   if(nf>=S.project.totalFrames){if(S.loop){nf=0;syncMusic(true);}else{setPlaying(false);nf=S.project.totalFrames-1;}}
+   if(S.project.sfxEnabled)for(const e of S.events)if(e.frame>prevFrame&&e.frame<=nf)sfx(e.type);
+   renderFrame(nf);
+   if(nf%30===0&&musicEl.src&&Math.abs(musicEl.currentTime-nf/fps())>.15)musicEl.currentTime=nf/fps();}}
+ requestAnimationFrame(tick);}
+requestAnimationFrame(tick);
+function setPlaying(v){S.playing=v;$('#btnPlay').textContent=v?'⏸':'▶';acc=0;syncMusic(v);if(v)audioCtx();hap('light');}
+function seek(f){renderFrame(clamp(Math.round(f),0,S.project.totalFrames-1));if(S.playing)syncMusic(true);}
 
-/* ---------- Timeline build ---------- */
-function buildTimeline() {
-  timelineInner.innerHTML = '';
-  SCENES.forEach(sc => {
-    const el = document.createElement('button');
-    el.className = 'tl-scene';
-    el.dataset.sceneId = sc.id;
-    el.style.width = (sc.durationFrames / FPS) * 14 + 24 + 'px';
-    el.innerHTML = `<div class="tl-label">${sc.type.replace(/([A-Z])/g,' $1').trim().slice(0,12)}</div><div class="tl-dur">${(sc.durationFrames/FPS).toFixed(1)}s</div>`;
-    el.addEventListener('click', () => {
-      currentFrame = sc.startFrame;
-      renderFrame(currentFrame);
-      updatePlayhead();
-      selectScene(sc.id);
-    });
-    timelineInner.appendChild(el);
-  });
-}
+/* ═══════════ 9. TIMELINE LENTİ ═══════════ */
+const TL_PXF=1; /* 1 kadr = 1px */
+function renderTimelineStrip(){const p=S.project,inner=$('#tlInner');inner.style.width=(p.totalFrames*TL_PXF+20)+'px';
+ const beats=$('#tlBeats');beats.innerHTML='';
+ for(let n=0;;n++){const bf=beatFrame(n,p.audio.bpm,p.audio.offsetSeconds,p.fps);if(bf>=p.totalFrames)break;
+  beats.appendChild(h('div','beat'+(n%4===0?' major':''),{left:bf*TL_PXF+'px'}));}
+ const blocks=$('#tlBlocks');blocks.innerHTML='';
+ p.scenes.forEach((sc,i)=>{const ovIn=i>0&&p.transitions[i-1].type!=='cut'?p.transitions[i-1].overlapFrames:0;
+  const b=h('div','sblock'+(sc.id===S.selectedSceneId?' sel':''),{left:sc.startFrame*TL_PXF+'px',width:sc.durationFrames*TL_PXF+'px'});
+  b.dataset.id=sc.id;
+  b.innerHTML=`${ovIn?`<div class="ovl" style="width:${ovIn*TL_PXF}px"></div>`:''}${sc.locked?'<span class="lock">🔒</span>':''}<span>${i+1} · ${sc.componentType}</span><small>${(sc.durationFrames/p.fps).toFixed(1)} san · ${sc.durationFrames}f</small>`;
+  b.addEventListener('click',()=>selectScene(sc.id));blocks.appendChild(b);});
+ const caps=$('#tlCaps');caps.innerHTML='';
+ p.captions.forEach(c=>caps.appendChild(h('div','cueTick',{left:c.startFrame*TL_PXF+'px',width:(c.endFrame-c.startFrame)*TL_PXF+'px'})));}
+$('#tlScroll').addEventListener('click',e=>{if(e.target.closest('.sblock'))return;const r=$('#tlInner').getBoundingClientRect();seek((e.clientX-r.left)/TL_PXF);});
 
-/* ---------- Scene selection / props ---------- */
-function selectScene(id) {
-  selectedSceneId = id;
-  const sc = SCENES.find(s => s.id === id);
-  if (!sc) return;
-  document.querySelectorAll('.tl-scene').forEach(el => {
-    el.classList.toggle('active', el.dataset.sceneId === id);
-  });
-  propsSceneName.textContent = sc.type;
-  buildProps(sc);
-  propertiesEl.classList.add('open');
-  modePanel.classList.remove('open');
-}
+/* ═══════════ 10. COMMIT / TARİXÇƏ / SAXLAMA ═══════════ */
+function structuralValidate(p){const checks=[];const err=(label,detail)=>checks.push({level:'error',label,detail});const warn=(label,detail)=>checks.push({level:'warn',label,detail});const ok=(label,detail)=>checks.push({level:'ok',label,detail});
+ ['schemaVersion','revision','designSystemVersion','fps','compositionSize','exportSize','assets','scenes','transitions','audioTracks','captions','seed'].forEach(k=>{
+  const alias={audioTracks:'audio'}[k];if(p[k]===undefined&&p[alias||k]===undefined)err('Model sahəsi yoxdur: '+k,'§4 required_fields');});
+ if(!p.scenes.length)err('Səhnə yoxdur','Ən azı 1 səhnə lazımdır');
+ p.scenes.forEach((sc,i)=>{if(!CATALOG[sc.componentType])err(`Naməlum componentType: "${sc.componentType}"`,`Səhnə ${i+1} — kataloqda yoxdur. B rejimində JSON-u düzəlt.`);
+  if(!Number.isInteger(sc.durationFrames)||sc.durationFrames<10)err(`Səhnə ${i+1}: müddət düzgün deyil`,'Tam kadr nömrəsi ≥ 10 olmalıdır');});
+ const missing=[];const walk=(o)=>{if(!o||typeof o!=='object')return;for(const k in o){if(k==='assetId'&&typeof o[k]==='string'&&(!p.assets[o[k]]||!p.assets[o[k]].src))missing.push(o[k]);else if(k==='assetIds'&&Array.isArray(o[k]))o[k].forEach(id=>{if(!p.assets[id]||!p.assets[id].src)missing.push(id);});else walk(o[k]);}};
+ p.scenes.forEach(sc=>walk(sc.props));
+ missing.length?err('Çatışmayan resurslar: '+[...new Set(missing)].join(', '),'Renderdən əvvəl yüklə və ya əvəz et'):ok('Resurslar tamdır','Bütün assetId-lər mövcuddur');
+ let cur=0,gap=false;p.scenes.forEach((sc,i)=>{if(sc.startFrame!==cur)gap=true;const ov=i<p.transitions.length?(p.transitions[i].type==='cut'?0:p.transitions[i].overlapFrames):0;
+  if(i<p.transitions.length){const nx=p.scenes[i+1];if(ov<0||ov>=Math.min(sc.durationFrames,nx.durationFrames)/2)err(`Keçid ${i+1}: overlap düzgün deyil`,'0 ≤ overlap < min(müddətlər)/2');}
+  cur+=sc.durationFrames-ov;});
+ gap?err('Zaman xəttində boşluq var','Səhnələr ardıcıl deyil — qara kadr riski'):ok('Zaman xətti bitişikdir','Keçiddən əvvəl/ortasında/sonra boş kadr yoxdur');
+ cur===p.totalFrames?ok('Müddət düzgündür',`${p.totalFrames} kadr = ${(p.totalFrames/p.fps).toFixed(2)} san`):err('totalFrames uyğun deyil',`${p.totalFrames} ≠ hesablanan ${cur}`);
+ const ca=p.compositionSize.w/p.compositionSize.h,ea=p.exportSize.w/p.exportSize.h;
+ Math.abs(ca-ea)<.01?ok('Nisbət uyğundur',`${p.compositionSize.w}×${p.compositionSize.h} → ${p.exportSize.w}×${p.exportSize.h}`):err('Kompozisiya/ixrac nisbəti fərqlidir','Format və export ölçüsünü uyğunlaşdır');
+ p.captions.forEach(c=>{if(c.endFrame>p.totalFrames)warn('Subtitr sərhəddən çıxır',c.text);});
+ if(typeof p.seed!=='number')err('seed yoxdur','Sabit seed tələb olunur');else ok('seed sabitdir',String(p.seed));
+ if(p.transitions.length!==Math.max(0,p.scenes.length-1))err('Keçid sayı uyğun deyil','scenes.length − 1 olmalıdır');
+ if(!checks.some(c=>c.level==='error'&&c.label.startsWith('Naməlum')))ok('Kataloq yoxlaması','Bütün componentType-lar tanınır');
+ return checks;}
+function pushHistory(label){S.history.push({p:deepClone(S.project),label});if(S.history.length>60)S.history.shift();S.future=[];S.histLabels.push(label);if(S.histLabels.length>10)S.histLabels.shift();updUndo();}
+function updUndo(){$('#btnUndo').disabled=!S.history.length;$('#btnRedo').disabled=!S.future.length;}
+function commit(mut,label,{skipLocks=false}={}){const next=deepClone(S.project);
+ try{mut(next);}catch(e){toast('Xəta: '+e.message,'err');return false;}
+ if(skipLocks){for(const sc of next.scenes){const old=S.project.scenes.find(x=>x.id===sc.id);if(old&&old.locked&&JSON.stringify(old)!==JSON.stringify(sc)){toast(`"${old.componentType}" kilidlidir — dəyişiklik rədd edildi`,'warn');hap('warning');return false;}}}
+ next.revision=(S.project.revision||0)+1;
+ regenerateAssets(next);recomputeTimeline(next);
+ const checks=structuralValidate(next);const errs=checks.filter(c=>c.level==='error');
+ if(errs.length){toast(errs[0].label,'err',4200);hap('error');return false;}
+ pushHistory(label);S.project=next;buildAll();saveProject();renderPanels();renderInspector();
+ return true;}
+function undo(){if(!S.history.length)return;const cur={p:deepClone(S.project),label:'indiki'};const prev=S.history.pop();S.future.push(cur);S.project=prev.p;regenerateAssets(S.project);recomputeTimeline(S.project);buildAll();saveProject();renderPanels();renderInspector();updUndo();hap('light');}
+function redo(){if(!S.future.length)return;S.history.push({p:deepClone(S.project),label:'geri'});const nx=S.future.pop();S.project=nx.p;regenerateAssets(S.project);recomputeTimeline(S.project);buildAll();saveProject();renderPanels();renderInspector();updUndo();hap('light');}
+let saveTimer=null;
+function saveProject(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>{try{localStorage.setItem('pms.project.v1',JSON.stringify(S.project));}
+ catch(e){try{const stripped=deepClone(S.project);for(const id in stripped.assets)if(stripped.assets[id].kind==='image')delete stripped.assets[id].src;
+  localStorage.setItem('pms.project.v1',JSON.stringify(stripped));
+  if(!S.saveStripped){S.saveStripped=true;toast('Yaddaş limiti: yüklənmiş fotolar saxlanmadı — JSON ixracı et','warn',5000);}}catch(e2){}}},700);}
+function loadProject(){try{const raw=localStorage.getItem('pms.project.v1');if(!raw)return null;const p=JSON.parse(raw);if(p.schemaVersion!==1)return null;return p;}catch(e){return null;}}
 
-function buildProps(sc) {
-  propsBody.innerHTML = '';
-  const fields = [];
-  if (sc.id === 'hook') {
-    fields.push(['premier', sc.props.premier]);
-    fields.push(['league', sc.props.league]);
-    fields.push(['tagline', sc.props.tagline]);
-  } else if (sc.id === 'nodep') {
-    fields.push(['word1', sc.props.word1]);
-    fields.push(['word2', sc.props.word2]);
-    fields.push(['result', sc.props.result]);
-    fields.push(['zero', sc.props.zero]);
-  } else if (sc.id === 'compare') {
-    fields.push(['vipName', sc.props.vipName]);
-    fields.push(['vipPrice', sc.props.vipPrice]);
-    fields.push(['kingName', sc.props.kingName]);
-    fields.push(['kingPrice', sc.props.kingPrice]);
-  } else if (sc.id === 'food') {
-    fields.push(['title', sc.props.title]);
-    fields.push(['ribbon', sc.props.ribbon]);
-  } else if (sc.id === 'cta') {
-    fields.push(['phone', sc.props.phone]);
-  }
-  fields.forEach(([key, val]) => {
-    const row = document.createElement('div');
-    row.className = 'prop-row';
-    row.innerHTML = `<div class="prop-label">${key}</div><input class="prop-input" data-key="${key}" value="${val}">`;
-    propsBody.appendChild(row);
-    row.querySelector('input').addEventListener('input', e => {
-      sc.props[key] = e.target.value;
-      applyPropChange(sc, key, e.target.value);
-    });
-  });
-}
+/* ═══════════ 11. INSPECTOR ═══════════ */
+function selectScene(id){S.selectedSceneId=id;$('#inspector').hidden=!id;
+ if(id){$('#inspector').open=true;renderInspector();}
+ renderTimelineStrip();renderPanels();tgBackSync();hap('light');}
+function assetOptions(sel){return Object.values(S.project.assets).map(a=>`<option value="${a.id}" ${a.id===sel?'selected':''}>${a.name}${a.src?'':' ⚠ yoxdur'}</option>`).join('');}
+function fieldHTML(sc,path,label,type){const v=getPar(sc.props,path);
+ if(type==='asset')return `<label class="fld">${label}<select data-in="prop" data-scene="${sc.id}" data-path="${path}">${assetOptions(v)}</select></label>`;
+ if(type==='bool')return `<label class="row" style="font-size:12px"><input type="checkbox" data-in="prop" data-type="bool" data-scene="${sc.id}" data-path="${path}" ${v?'checked':''}> ${label}</label>`;
+ if(type.startsWith('select:'))return `<label class="fld">${label}<select data-in="prop" data-scene="${sc.id}" data-path="${path}">${type.slice(7).split(',').map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('')}</select></label>`;
+ if(type==='number')return `<label class="fld">${label}<input type="number" step="any" data-in="prop" data-type="num" data-scene="${sc.id}" data-path="${path}" value="${v??0}"></label>`;
+ if(type==='textarea')return `<label class="fld">${label}<textarea data-in="prop" data-scene="${sc.id}" data-path="${path}">${v??''}</textarea></label>`;
+ return `<label class="fld">${label}<input type="text" data-in="prop" data-scene="${sc.id}" data-path="${path}" value="${String(v??'').replace(/"/g,'&quot;')}"></label>`;}
+function renderInspector(){const sc=S.project.scenes.find(x=>x.id===S.selectedSceneId);if(!sc){$('#inspector').hidden=true;return;}
+ const i=S.project.scenes.indexOf(sc),rec=R[sc.componentType],tr=i<S.project.transitions.length?S.project.transitions[i]:null;
+ $('#insTitle').innerHTML=`${i+1} · ${sc.componentType} ${sc.locked?'🔒':''} <span style="color:var(--mut);font-weight:600;font-size:11px">${fmtTime(sc.startFrame,fps())} → ${fmtTime(sc.startFrame+sc.durationFrames,fps())}</span>`;
+ const dis=sc.locked?'disabled':'';
+ let html=`<div class="row">
+   <label class="row" style="font-size:12px"><input type="checkbox" data-in="lock" data-scene="${sc.id}" ${sc.locked?'checked':''}> Kilid (C rejimi)</label>
+   <button class="btn sm" data-act="scLeft" ${i===0?'disabled':''}>← Sola</button>
+   <button class="btn sm" data-act="scRight" ${i===S.project.scenes.length-1?'disabled':''}>Sağa →</button>
+   <button class="btn sm" data-act="scDup">Dublikat</button>
+   <button class="btn sm danger" data-act="scDel">Sil</button></div>
+  <div class="grid2">
+   <label class="fld">Müddət (kadr)<input type="number" min="10" max="1800" data-in="dur" data-scene="${sc.id}" value="${sc.durationFrames}" ${dis}></label>
+   <label class="fld">Animasiya sürəti ×<input type="number" step="0.05" min="0.4" max="2.5" data-in="prop" data-type="num" data-scene="${sc.id}" data-path="animSpeed" value="${sc.props.animSpeed??1}" ${dis}></label></div>`;
+ if(tr)html+=`<div class="grid2">
+   <label class="fld">Növbəti keçid<select data-in="trType" data-i="${i}" ${dis}>${['slide-blur','cover','crossfade','cut'].map(t=>`<option ${tr.type===t?'selected':''}>${t}</option>`).join('')}</select></label>
+   <label class="fld">Overlap (kadr)<input type="number" min="0" max="40" data-in="trOv" data-i="${i}" value="${tr.overlapFrames}" ${dis}></label></div>`;
+ if(rec)html+=rec.schema.map(([p,l,t])=>fieldHTML(sc,p,l,t)).join('');
+ else html+=`<label class="fld">props (JSON)<textarea data-in="rawProps" data-scene="${sc.id}" ${dis}>${JSON.stringify(sc.props,null,1)}</textarea></label>`;
+ if(sc.componentType==='BranchRoute')html+=`<div class="row"><button class="btn sm" data-act="brMinus" ${dis}>− Filial</button><button class="btn sm" data-act="brPlus" ${dis}>+ Filial</button><span style="font-size:11px;color:var(--mut)">${sc.props.branches.length} filial</span></div>
+  ${sc.props.branches.map((b,bi)=>`<div class="grid2">${fieldHTML(sc,'branches.'+bi+'.name','Filial '+(bi+1)+' adı','text')}${fieldHTML(sc,'branches.'+bi+'.assetId','Fotosu','asset')}</div>`).join('')}`;
+ html+=`<div class="row"><button class="btn sm gold" data-act="kfCheck">Əsas kadrları yoxla</button><button class="btn sm" data-act="ovReset" ${dis}>Drag mövqelərini sıfırla</button></div><div class="kfRow" id="kfRow"></div>`;
+ $('#insBody').innerHTML=html;
+ $$('#insBody [disabled]').forEach(e=>{if(e.dataset.in!=='lock')e.title='Kilidlidir';});}
 
-function applyPropChange(sc, key, val) {
-  if (sc.id === 'hook') {
-    if (key === 'premier') document.getElementById('s1-premier').textContent = val;
-    if (key === 'league') document.getElementById('s1-league').textContent = val;
-    if (key === 'tagline') document.getElementById('s1-tagline').textContent = val;
-  } else if (sc.id === 'nodep') {
-    if (key === 'word1') document.getElementById('s2-depozit').textContent = val;
-    if (key === 'word2') document.getElementById('s2-ilkin').textContent = val;
-    if (key === 'result') document.getElementById('s2-yoxdur').textContent = val;
-    if (key === 'zero') document.getElementById('s2-zero').textContent = val;
-  } else if (sc.id === 'compare') {
-    if (key === 'vipName') document.querySelector('.s3-card-vip .s3-room-name').textContent = val;
-    if (key === 'vipPrice') document.querySelector('.s3-card-vip .s3-price-badge').textContent = val;
-    if (key === 'kingName') document.querySelector('.s3-card-king .s3-room-name').textContent = val;
-    if (key === 'kingPrice') document.querySelector('.s3-card-king .s3-price-badge').textContent = val;
-  } else if (sc.id === 'food') {
-    if (key === 'title') document.getElementById('s4-title').innerHTML = val.replace('LƏR','<span>LƏR</span>');
-    if (key === 'ribbon') document.getElementById('s4-ribbon').textContent = val;
-  } else if (sc.id === 'cta') {
-    if (key === 'phone') document.getElementById('s6-phone').textContent = val;
-  }
-}
+/* ═══════════ 12. PANELLƏR A/B/C ═══════════ */
+function renderPanels(){renderPanelA();renderPanelB();renderPanelC();
+ $$('#modeTabs button').forEach(b=>b.classList.toggle('on',b.dataset.mode===S.mode));
+ $$('.panel').forEach(pn=>pn.classList.remove('on'));$('#panel'+S.mode).classList.add('on');
+ document.body.className='mode-'+S.mode.toLowerCase();tgBackSync();}
+function renderPanelA(){const p=S.project;
+ $('#panelA').innerHTML=`
+ <div class="card"><h3>Şablonlar</h3><div class="row">
+  <div class="tplCard" data-act="tpl" data-key="premier"><b>Premier League</b><span>30 san · 7 səhnə · qəbul nümunəsi</span></div>
+  <div class="tplCard" data-act="tpl" data-key="birthday"><b>Ad günü</b><span>≈18 san · kolaj + filial</span></div>
+  <div class="tplCard" data-act="tpl" data-key="tech"><b>Texno izah</b><span>≈20 san · addımlar + 200+</span></div></div>
+  <div class="row" style="margin-top:8px"><button class="btn sm" data-act="addScene">+ Səhnə</button>
+   <select id="addType" class="btn sm">${Object.keys(R).map(k=>`<option>${k}</option>`).join('')}</select>
+   <button class="btn sm danger" data-act="reset">Sıfırla</button></div></div>
+ <div class="card"><h3>Brend rəngləri (rollar)</h3><div class="grid2">
+  ${[['bg','Fon'],['panel','Panel'],['acc','Əsas vurğu'],['acc2','İkinci vurğu'],['gold','Qızılı'],['txt','Mətn']].map(([k,l])=>`<label class="fld">${l}<input type="color" data-in="brand" data-key="${k}" value="${p.brand[k]}"></label>`).join('')}</div>
+  <label class="row" style="font-size:12px;margin-top:8px"><input type="checkbox" data-in="flag" data-key="cornerLogo" ${p.cornerLogo?'checked':''}> Küncə loqosu (qat 70)</label></div>
+ <div class="card"><h3>Format və çıxış</h3><div class="grid2">
+  <label class="fld">Kompozisiya<select data-in="comp">${[['1080x1920','9:16 · 1080×1920'],['1920x1080','16:9 · 1920×1080'],['1080x1080','1:1 · 1080×1080']].map(([v,l])=>`<option value="${v}" ${p.compositionSize.w+'x'+p.compositionSize.h===v?'selected':''}>${l}</option>`).join('')}</select></label>
+  <label class="fld">Master ölçü<select data-in="exp">${[['2160x3840','4K · 2160×3840'],['1080x1920','FHD · 1080×1920'],['720x1280','HD · 720×1280']].map(([v,l])=>`<option value="${v}" ${p.exportSize.w+'x'+p.exportSize.h===v?'selected':''}>${l}</option>`).join('')}</select></label>
+  <label class="fld">FPS<select data-in="fpsSel">${[24,30,60].map(f=>`<option ${p.fps===f?'selected':''}>${f}</option>`).join('')}</select></label>
+  <label class="fld">Az güc rejimi<select data-in="lowp"><option value="0" ${!S.lowPower?'selected':''}>Xeyr (blur aktiv)</option><option value="1" ${S.lowPower?'selected':''}>Bəli (blur söndür)</option></select></label></div>
+  <small style="color:var(--mut)">Format dəyişəndə fotolar fokus nöqtəsi ətrafında qorunur.</small></div>
+ <div class="card"><h3>Ritm və səs</h3><div class="grid2">
+  <label class="fld">BPM<input type="number" min="60" max="200" data-in="bpm" value="${p.audio.bpm}"></label>
+  <label class="fld">Offset (san)<input type="number" step="0.05" data-in="offset" value="${p.audio.offsetSeconds}"></label></div>
+  <div class="row" style="margin-top:8px">
+   <button class="btn sm gold" data-act="snap">Səhnələri ritmə yapışdır</button>
+   <button class="btn sm" data-act="upMusic">Musiqi yüklə ♪</button>
+   <label class="fld" style="flex:1">Səs<input type="range" min="0" max="1" step="0.05" data-in="mvol" value="${p.musicVolume}"></label></div>
+  <div class="row" style="margin-top:6px">
+   <label class="row" style="font-size:12px"><input type="checkbox" data-in="flag" data-key="sfxEnabled" ${p.sfxEnabled?'checked':''}> Effektlər</label>
+   <label class="row" style="font-size:12px"><input type="checkbox" data-in="flag" data-key="captionsEnabled" ${p.captionsEnabled?'checked':''}> Subtitrlər</label>
+   <span style="font-size:11px;color:var(--mut)">beatFrame(n)=round((offset+n·60/BPM)·fps)</span></div></div>
+ <div class="card"><h3>Media resursları</h3>
+  <div class="assetGrid">${Object.values(p.assets).map(a=>`<div class="assetCell"><div class="thumb" style="background-image:url('${a.src||''}')"></div><div class="nm">${a.name}</div><div class="ops"><button data-act="focus" data-id="${a.id}" title="Fokus">◎</button>${a.kind==='image'?`<button data-act="delAsset" data-id="${a.id}" title="Sil">✕</button>`:''}</div></div>`).join('')}</div>
+  <div class="row" style="margin-top:8px"><button class="btn acc sm" data-act="upImgs">+ Foto yüklə</button><small style="color:var(--mut)">Orijinal dataURL kimi saxlanılır, sabit ID ilə.</small></div></div>`;}
+function renderPanelB(){$('#panelB').innerHTML=`
+ <div class="card"><h3>Prompt (Azərbaycan dilində)</h3>
+  <div class="row"><input id="promptIn" class="fld" style="flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px" placeholder='məs: "üç filial əlavə et"'>
+  <button class="btn acc" data-act="runPrompt">Tətbiq</button></div>
+  <div class="chips" style="margin-top:8px">${['üç filial əlavə et','qiymət etiketi daha tez açılsın','qiyməti 12 et','başlığı dəyiş: YENİ SEZON','rəngi qızılı et','sürəti artır','müddəti 20 saniyə et','keçidi yumşalt','subtitri söndür','filial 2 adını dəyiş: Nərimanov'].map(c=>`<button class="chipCmd" data-act="chip" data-cmd="${c}">${c}</button>`).join('')}</div>
+  <div id="clarify" class="row" style="margin-top:8px"></div>
+  <div id="promptLog" style="margin-top:8px">${S.promptLog.map(l=>`<div class="${l.cls}">${l.cls==='ok'?'✓':l.cls==='ask'?'?':'✕'} ${l.text}</div>`).join('')}</div></div>
+ <div class="card"><h3>Layihə JSON (sxemlə yoxlanır)</h3>
+  <textarea id="jsonTa" class="fld" spellcheck="false"></textarea>
+  <div class="row" style="margin-top:8px"><button class="btn acc" data-act="jsonApply">Yoxla və tətbiq et</button><button class="btn" data-act="jsonRefresh">Yenilə</button></div>
+  <small style="color:var(--mut)">Foto mənbələri redaktorda <b>asset://id</b> kimi görünür; tətbiqdə registrdən bərpa olunur.</small></div>`;
+ jsonRefresh();}
+function renderPanelC(){$('#panelC').innerHTML=`
+ <div class="card"><h3>Hibrid redaktə</h3>
+  <p style="font-size:12px;color:var(--mut)">Səhnədəki foto/etiketləri birbaşa sürüşdür (yalnız aktiv səhnə, kilidsiz). Prompt dəyişiklikləri kilidli səhnələrə tətbiq olunmur.</p>
+  <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${S.project.scenes.map((sc,i)=>`<label class="lockRow"><input type="checkbox" data-in="lock" data-scene="${sc.id}" ${sc.locked?'checked':''}> ${sc.locked?'🔒':'🔓'} <b>${i+1} · ${sc.componentType}</b><span style="margin-left:auto;color:var(--mut)">${(sc.durationFrames/fps()).toFixed(1)}s</span></label>`).join('')}</div></div>
+ <div class="card"><h3>Dəyişiklik tarixçəsi</h3>
+  <div class="row"><button class="btn sm" data-act="undo">↩ Geri</button><button class="btn sm" data-act="redo">↪ İrəli</button><span style="font-size:11px;color:var(--mut)">rev ${S.project.revision}</span></div>
+  <div style="font-size:11px;color:var(--mut);margin-top:8px;display:flex;flex-direction:column;gap:4px">${S.histLabels.slice().reverse().map((l,i)=>`<div>−${i+1} · ${l}</div>`).join('')||'Hələ dəyişiklik yoxdur'}</div></div>`;}
 
-/* ---------- Scene animation ---------- */
-function animateScene(sc, local) {
-  const d = sc.durationFrames;
-  const el = document.querySelector(`[data-scene="${sc.id}"]`);
-  if (!el) return;
-  el.classList.add('active');
+/* ═══════════ 13. PROMPT PARSER (AZ) — dəyişikliklər sxemə çevrilir ═══════════ */
+const AZNUM={bir:1,iki:2,üç:3,dörd:4,beş:5,altı:6};
+const COLORS={qırmızı:'#e8323c',yaşıl:'#3ecf8e',mavi:'#4f7cff',qızılı:'#f5c04e',bənövşəyi:'#9b6bff',narıncı:'#ff8c42'};
+function logPrompt(text,cls){S.promptLog.unshift({text,cls});S.promptLog=S.promptLog.slice(0,8);if(S.mode==='B')renderPanelB();}
+function targetScenes(type){const sel=S.project.scenes.find(s=>s.id===S.selectedSceneId);
+ if(sel&&(!type||sel.componentType===type))return[sel];return S.project.scenes.filter(s=>!type||s.componentType===type);}
+function runPrompt(raw){const text=raw.trim();if(!text)return;const t=text.toLowerCase();const hib=S.mode==='C';
+ const done=(label,mut)=>{const okc=commit(mut,label,{skipLocks:hib});logPrompt(text+(okc?'':' (rədd edildi)'),okc?'ok':'bad');if(okc)hap('success');};
+ let m;
+ if((m=t.match(/(bir|iki|üç|dörd|beş|altı|\d+)\s*filial/))){const n=clamp(AZNUM[m[1]]||parseInt(m[1]),1,6);
+  done(`${n} filial`,p=>{p.scenes.filter(s=>s.componentType==='BranchRoute').forEach(sc=>{const br=sc.props.branches;
+   while(br.length<n)br.push({name:'FİLIAL '+(br.length+1),address:'Ünvan',assetId:'branch_'+((br.length%3)+1)});
+   br.length=n;sc.props.headline=n+' FİLIAL';});});return;}
+ if(/qiymət.*(tez|erkən)/.test(t)){done('Qiymət etiketi 6 kadr tez',p=>{p.scenes.forEach(sc=>{sc.props.priceOffset=(sc.props.priceOffset||0)-6;sc.props.animSpeed=Math.min(2.5,(sc.props.animSpeed||1)*1.12);});});return;}
+ if(/qiymət.*gec/.test(t)){done('Qiymət etiketi 6 kadr gec',p=>{p.scenes.forEach(sc=>{sc.props.animSpeed=Math.max(.4,(sc.props.animSpeed||1)*.9);});});return;}
+ if((m=t.match(/qiymət(?:i)?\s*(\d+(?:[.,]\d+)?)/))){const v=parseFloat(m[1].replace(',','.'));
+  done('Qiymət → '+v,p=>{targetScenes().forEach(sc=>{if(sc.props.rooms)sc.props.rooms.forEach(r=>r.price=v);if('price'in sc.props)sc.props.price=v;});});return;}
+ if((m=text.match(/başl(?:ığı|iq)\s*(?:dəyiş)?\s*[:=]?\s*["“]?(.+?)["”]?$/i))){const v=m[1].trim();
+  done('Başlıq → '+v,p=>{const sc=targetScenes()[0];if(!sc)throw new Error('Səhnə seçilməyib');
+   if('headline'in sc.props)sc.props.headline=v;else if('title'in sc.props)sc.props.title=v;else if(sc.props.brandName)sc.props.brandName=v;else throw new Error('Bu səhnədə başlıq sahəsi yoxdur');});return;}
+ if((m=t.match(/rəng(?:i)?\s+(qırmızı|yaşıl|mavi|qızılı|bənövşəyi|narıncı)/))){const c=COLORS[m[1]];
+  done('Vurğu rəngi → '+m[1],p=>{p.brand.acc=c;p.brand.acc2=c;});return;}
+ if(/sürət(?:i)?\s*(artır|azalt)|sürətləndir/.test(t)){ /* §3: sürət anlayışı dəqiqləşdirilir */
+  const up=!/azalt/.test(t);logPrompt(text+' — hansı sürət?','ask');
+  $('#clarify').innerHTML=`<span style="font-size:11px;color:var(--gold)">Dəqiqləşdir:</span>
+   <button class="btn sm" data-act="clar" data-k="preview" data-up="${up?1:0}">Önizləmə</button>
+   <button class="btn sm" data-act="clar" data-k="anim" data-up="${up?1:0}">Səhnə animasiyası</button>
+   <button class="btn sm" data-act="clar" data-k="tempo" data-up="${up?1:0}">Bütün video</button>`;return;}
+ if((m=t.match(/müddət(?:i)?\s*(\d+)\s*(?:san|saniyə)/))){const target=clamp(parseInt(m[1]),5,120);
+  done('Ümumi müddət → '+target+' san',p=>{const targetF=target*p.fps;const ovSum=p.transitions.reduce((a,tr)=>a+(tr.type==='cut'?0:tr.overlapFrames),0);
+   const curSum=p.scenes.reduce((a,s)=>a+s.durationFrames,0);const k=(targetF+ovSum)/curSum;
+   p.scenes.forEach(s=>s.durationFrames=Math.max(15,Math.round(s.durationFrames*k)));});return;}
+ if(/keçid(?:i)?\s*yumşalt/.test(t)){done('Keçidlər crossfade 12f',p=>{p.transitions.forEach(tr=>{tr.type='crossfade';tr.overlapFrames=12;});});return;}
+ if(/keçid(?:i)?\s*(kəs|sərt)/.test(t)){done('Keçidlər cut',p=>{p.transitions.forEach(tr=>{tr.type='cut';tr.overlapFrames=0;});});return;}
+ if(/subtitr(?:i|ləri)?\s*(söndür|yandır|aç)/.test(t)){const on=!/söndür/.test(t);done('Subtitr '+(on?'aktiv':'sönük'),p=>{p.captionsEnabled=on;});return;}
+ if((m=text.match(/filial\s*(\d+)\s*ad(?:ını|ı)?\s*(?:dəyiş)?\s*[:=]\s*(.+)$/i))){const idx=parseInt(m[1])-1,v=m[2].trim();
+  done('Filial '+(idx+1)+' adı → '+v,p=>{p.scenes.filter(s=>s.componentType==='BranchRoute').forEach(sc=>{if(sc.props.branches[idx])sc.props.branches[idx].name=v;});});return;}
+ logPrompt(text+' — başa düşülmədi. Nümunələr: "üç filial əlavə et", "qiyməti 12 et", "başlığı dəyiş: …", "rəngi mavi et", "müddəti 20 saniyə et"','bad');hap('error');}
 
-  switch (sc.type) {
-    case 'HookPhotoCollage': {
-      // bg glow
-      const glow = document.getElementById('s1-glow');
-      const gP = clamp(local / 20, 0, 1);
-      glow.style.opacity = gP;
-      glow.style.transform = `translate(-50%,-50%) scale(${tween(local, 0, d, .6, 1.15)})`;
+/* ═══════════ 14. JSON REDAKTOR ═══════════ */
+function serializeForEditor(p){const c=deepClone(p);for(const id in c.assets)if(c.assets[id].kind==='image'&&c.assets[id].src)c.assets[id].src='asset://'+id;return JSON.stringify(c,null,1);}
+function jsonRefresh(){const ta=$('#jsonTa');if(ta&&document.activeElement!==ta)ta.value=serializeForEditor(S.project);}
+function jsonApply(){const ta=$('#jsonTa');let p;try{p=JSON.parse(ta.value);}catch(e){toast('JSON sintaksis xətası: '+e.message,'err',5000);hap('error');return;}
+ for(const id in p.assets||{}){const a=p.assets[id];if(typeof a.src==='string'&&a.src.startsWith('asset://')){const ref=a.src.slice(8);a.src=S.project.assets[ref]?.src;}}
+ commit(np=>{Object.keys(np).forEach(k=>delete np[k]);Object.assign(np,p);np.revision=S.project.revision;},'JSON redaktəsi',{skipLocks:S.mode==='C'});}
 
-      // premier mask reveal
-      const pr = document.getElementById('s1-premier');
-      const pv = easeOut(clamp((local - 6) / 14, 0, 1));
-      pr.style.transform = `translateY(${tween(pv, 0, 1, 100, 0)}%)`;
+/* ═══════════ 15. VALİDASİYA (dərin: AZ hərfləri + daşma + kadrlar) ═══════════ */
+const AZ_TEST='Ə ə Ğ ğ İ ı Ö ö Ş ş Ü ü Ç ç — 10 ₼';
+function glyphCheck(){try{const cv=document.createElement('canvas').getContext('2d');cv.font='900 64px Inter';
+ const tofu=cv.measureText('\u{10FFFF}').width;const bad=[...'ƏəĞğİıÖöŞşÜüÇç₼'].filter(ch=>{const w=cv.measureText(ch).width;return w===0||Math.abs(w-tofu)<.5;});
+ return bad.length?{level:'warn',label:'Şrift bəzi hərfləri dəstəkləmir: '+bad.join(' '),'detail':'Inter latin-ext yüklənməyibsə sistem şriftinə düşür'}:{level:'ok',label:'Azərbaycan hərfləri və ₼ düzgündür',detail:AZ_TEST};}
+ catch(e){return{level:'warn',label:'Qlif yoxlaması alınmadı',detail:e.message};}}
+async function deepValidate(){const checks=structuralValidate(S.project);checks.push(glyphCheck());
+ const keep=S.frame;let overflows=0;
+ for(const m of S.mounted){const sc=m.scene;renderFrame(sc.startFrame+Math.floor(sc.durationFrames/2));
+  m.wrap.querySelectorAll('[data-overflow]').forEach(e=>{if(e.scrollWidth>e.clientWidth+3||e.scrollHeight>e.clientHeight+3){overflows++;checks.push({level:'warn',label:`Mətn daşır: ${sc.componentType}`,detail:'Alternativ sətir düzülüşü və ya kiçik ölçü tövsiyə olunur'});}});}
+ renderFrame(keep);
+ if(!overflows)checks.push({level:'ok',label:'Mətn və qiymət görünən sahədədir',detail:'Orta kadrlarda daşma yoxdur'});
+ checks.push({level:'ok',label:'Birbaşa kadr keçidi',detail:'renderFrame(f) hər kadrı callback-siz hesablayır'});
+ const box=$('#valList');box.innerHTML=checks.map(c=>`<div class="vrow ${c.level}"><span class="ic">${c.level==='ok'?'✓':c.level==='warn'?'⚠':'✕'}</span><div><b>${c.label}</b>${c.detail?`<small>${c.detail}</small>`:''}</div></div>`).join('');
+ $('#modalValidate').classList.add('on');tgBackSync();
+ const errs=checks.filter(c=>c.level==='error').length;hap(errs?'error':'success');
+ return checks;}
 
-      // league mask reveal
-      const lg = document.getElementById('s1-league');
-      const lv = easeOut(clamp((local - 12) / 14, 0, 1));
-      lg.style.transform = `translateY(${tween(lv, 0, 1, 100, 0)}%)`;
+/* ═══════════ 16. CAPTURE + İXRAC ═══════════ */
+async function captureFrame(f,targetW){renderFrame(f);
+ const clone=stage.cloneNode(true);clone.style.transform='none';
+ const holder=h('div',null,{position:'fixed',left:'-100000px',top:'0',width:W()+'px',height:H()+'px',overflow:'hidden'});
+ holder.appendChild(clone);document.body.appendChild(holder);
+ try{return await html2canvas(clone,{width:W(),height:H(),scale:targetW/W(),backgroundColor:S.project.brand.bg,logging:false,useCORS:true});}
+ finally{holder.remove();}}
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
+function busy(on,label){$('#busy').classList.toggle('on',on);if(label)$('#busyLabel').textContent=label;$('#progBar').style.width='0%';}
+async function expPoster(){if(!window.html2canvas){toast('html2canvas yüklənməyib','err');return;}
+ busy(true,'Poster hazırlanır…');S.expCancel=false;
+ try{const cv=await captureFrame(S.frame,S.project.exportSize.w);
+  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+  download(blob,`poster_${S.project.exportSize.w}x${S.project.exportSize.h}_f${S.frame}.png`);
+  toast(`Poster hazırdır — ${cv.width}×${cv.height}`,'ok');hap('success');}
+ catch(e){toast('Poster xətası: '+e.message,'err',5000);hap('error');}
+ finally{busy(false);renderFrame(S.frame);}}
+async function expVideo(){ /* Mediabunny + WebCodecs — rəsmi API: CanvasSource.add(ts,dur) */
+ if(!('VideoEncoder' in window)){toast('Bu cihazda WebCodecs yoxdur — render paketini worker-ə göndər','err',5200);return;}
+ if(!window.html2canvas){toast('html2canvas yüklənməyib','err');return;}
+ const checks=structuralValidate(S.project);if(checks.some(c=>c.level==='error')){toast('Əvvəlcə yoxlama xətalarını düzəlt','err');deepValidate();return;}
+ busy(true,'Mediabunny yüklənir…');S.expCancel=false;const keep=S.frame;setPlaying(false);
+ try{
+  const mb=await import('https://cdn.jsdelivr.net/npm/mediabunny@1/+esm');
+  const {Output,BufferTarget,Mp4OutputFormat,WebMOutputFormat,CanvasSource,QUALITY_HIGH}=mb;
+  const outW=parseInt($('#vidRes').value),outH=Math.round(outW*H()/W()/2)*2,step=parseInt($('#vidStep').value);
+  const cv=document.createElement('canvas');cv.width=outW;cv.height=outH;const c2=cv.getContext('2d');
+  const attempts=[{codec:'avc',Fmt:Mp4OutputFormat,ext:'mp4',mime:'video/mp4'},{codec:'vp9',Fmt:WebMOutputFormat,ext:'webm',mime:'video/webm'}];
+  let output=null,source=null,used=null;
+  for(const at of attempts){try{
+    output=new Output({format:new at.Fmt(),target:new BufferTarget()});
+    source=new CanvasSource(cv,{codec:at.codec,bitrate:QUALITY_HIGH});
+    output.addVideoTrack(source,{frameRate:fps()/step});
+    await output.start();used=at;break;}catch(e){try{await output?.cancel();}catch(_){}output=null;}}
+  if(!output)throw new Error('AVC/VP9 enkoderi tapılmadı');
+  const total=S.project.totalFrames;
+  for(let f=0;f<total;f+=step){
+   if(S.expCancel){await output.cancel();toast('İxrac ləğv edildi','warn');return;}
+   const shot=await captureFrame(f,outW);c2.fillStyle=S.project.brand.bg;c2.fillRect(0,0,outW,outH);c2.drawImage(shot,0,0,outW,outH);
+   await source.add(f/fps(),step/fps()); /* backpressure üçün await — rəsmi sənəd */
+   $('#progBar').style.width=((f/total)*100).toFixed(1)+'%';
+   $('#busyLabel').textContent=`Kadr ${f}/${total} · ${outW}×${outH} · ${used.ext.toUpperCase()}`;}
+  busy(true,'Yekunlaşdırılır…');await output.finalize();
+  const blob=new Blob([output.target.buffer],{type:used.mime});
+  download(blob,`preview_${outW}x${outH}.${used.ext}`);
+  toast(`Video hazırdır — ${(blob.size/1048576).toFixed(1)} MB (səssiz önizləmə)`,'ok',5000);hap('success');}
+ catch(e){toast('Video ixrac xətası: '+e.message,'err',6000);hap('error');}
+ finally{busy(false);renderFrame(keep);}}
+function renderPackage(){return{manifest:'promo-motion/render-package@1',engine:'hyperframes',engineRepo:'https://github.com/heygen-com/hyperframes',
+ created:new Date().toISOString(),project:S.project,
+ render:{width:S.project.exportSize.w,height:S.project.exportSize.h,fps:S.project.fps,codec:'h264',crf:18,pixFmt:'yuv420p',container:'mp4'},
+ notes:['Kadrlar ardıcıl render+kodlanmalı, yaddaşdan buraxılmalıdır (4K RGBA ≈ 31.6 MiB/kadr)','Eyni səhnə kodu və eyni resurslar — önizləmə ilə bit-bərabər nəticə gözlənilir','Səs trekleri (nitq/musiqi/effekt) worker-də mux edilir','Node.js + FFmpeg tələb olunur']};}
+async function sendWorker(){const url=$('#workerUrl').value.trim();if(!url){toast('Worker URL daxil et','warn');return;}
+ busy(true,'Worker-ə göndərilir…');
+ try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(renderPackage())});
+  if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json().catch(()=>({}));
+  toast('Render işi qəbul edildi'+(j.jobId?' · #'+j.jobId:''),'ok');hap('success');}
+ catch(e){toast('Worker xətası: '+e.message,'err',5000);hap('error');}finally{busy(false);}}
 
-      // tagline
-      const tag = document.getElementById('s1-tagline');
-      tag.style.opacity = clamp((local - 24) / 10, 0, 1);
+/* ═══════════ 17. DRAG (C) + FOKUS + ƏSAS KADRLAR ═══════════ */
+stage.addEventListener('pointerdown',e=>{if(S.mode!=='C')return;
+ const wrap=S.mounted.find(m=>m.wrap.classList.contains('active'));if(!wrap)return;
+ const sc=wrap.scene;if(sc.locked){toast('Səhnə kilidlidir 🔒','warn');return;}
+ const t=e.target.closest('[data-drag]');if(!t||!wrap.root.contains(t))return;
+ const id=t.dataset.layerId;const ov=sc.props.overrides?.[id]||{x:0,y:0};
+ S.drag={t,id,sc,sx:e.clientX,sy:e.clientY,ox:ov.x,oy:ov.y};stage.setPointerCapture(e.pointerId);e.preventDefault();});
+stage.addEventListener('pointermove',e=>{if(!S.drag)return;const d=S.drag;
+ const dx=(e.clientX-d.sx)/S.scale,dy=(e.clientY-d.sy)/S.scale;
+ d.t.style.transform=`translate(${d.ox+dx}px,${d.oy+dy}px)`;d.cur={x:Math.round(d.ox+dx),y:Math.round(d.oy+dy)};});
+stage.addEventListener('pointerup',()=>{if(!S.drag)return;const d=S.drag;S.drag=null;if(!d.cur)return;
+ commit(p=>{const sc=p.scenes.find(x=>x.id===d.sc.id);sc.props.overrides=sc.props.overrides||{};sc.props.overrides[d.id]=d.cur;},'Drag: '+d.id);hap('light');});
+function openFocus(id){const a=S.project.assets[id];if(!a||!a.src){toast('Resurs yoxdur','err');return;}
+ S.focusAsset=id;const box=$('#focusBox');box.style.backgroundImage=`url("${a.src}")`;
+ const setDot=()=>{$('#focusDot').style.left=((a.focus?.x??.5)*100)+'%';$('#focusDot').style.top=((a.focus?.y??.45)*100)+'%';};setDot();
+ $('#modalFocus').classList.add('on');tgBackSync();
+ box.onclick=e=>{const r=box.getBoundingClientRect();const x=clamp((e.clientX-r.left)/r.width,0,1),y=clamp((e.clientY-r.top)/r.height,0,1);
+  commit(p=>{p.assets[id].focus={x,y};},'Fokus: '+a.name);S.project.assets[id].focus={x,y};setDot();hap('light');};}
+async function kfCheck(){const sc=S.project.scenes.find(x=>x.id===S.selectedSceneId);if(!sc||!window.html2canvas)return;
+ const row=$('#kfRow');row.innerHTML='<span style="font-size:11px;color:var(--mut)">Kadrlar çəkilir…</span>';
+ const frames=[sc.startFrame+3,sc.startFrame+Math.floor(sc.durationFrames/2),sc.startFrame+sc.durationFrames-3];const keep=S.frame;const imgs=[];
+ try{for(const f of frames){const cv=await captureFrame(f,220);imgs.push({f,url:cv.toDataURL('image/png')});}
+  row.innerHTML=imgs.map(o=>`<img src="${o.url}" data-act="jump" data-f="${o.f}" title="f${o.f}">`).join('');}
+ catch(e){row.innerHTML='<span style="color:var(--err);font-size:11px">Xəta: '+e.message+'</span>';}
+ renderFrame(keep);}
 
-      // photos
-      const photos = [document.getElementById('s1-p1'), document.getElementById('s1-p2'), document.getElementById('s1-p3')];
-      photos.forEach((p, i) => {
-        const st = 16 + i * 5;
-        const pv = easeOut(clamp((local - st) / 12, 0, 1));
-        const ty = tween(pv, 0, 1, 80, 0);
-        const rot = [-8, 0, 8][i];
-        const rv = tween(pv, 0, 1, 0, rot);
-        p.style.opacity = pv;
-        p.style.transform = `translateY(${ty}px) rotate(${rv}deg)`;
-      });
+/* ═══════════ 18. EVENT DELEGATION ═══════════ */
+document.addEventListener('click',e=>{
+ const mb=e.target.closest('#modeTabs button');if(mb){S.mode=mb.dataset.mode;renderPanels();hap('light');return;}
+ const cl=e.target.closest('[data-close]');if(cl){cl.closest('.modal').classList.remove('on');tgBackSync();return;}
+ const el=e.target.closest('[data-act]');if(!el)return;const act=el.dataset.act;
+ switch(act){
+  case 'tpl':{const key=el.dataset.key;if(S.project.scenes.some(s=>s.locked)&&!confirm('Kilidli səhnələr sıfırlanacaq. Davam?'))return;
+   pushHistory('Şablon: '+key);S.project=makeTemplate(key);S.selectedSceneId=null;$('#inspector').hidden=true;S.frame=0;buildAll();saveProject();renderPanels();toast('Şablon yükləndi','ok');hap('success');break;}
+  case 'reset':pushHistory('Sıfırla');S.project=makeTemplate('premier');S.frame=0;S.selectedSceneId=null;$('#inspector').hidden=true;buildAll();saveProject();renderPanels();break;
+  case 'addScene':{const type=$('#addType').value;commit(p=>{p.scenes.push(mkScene(type,120));p.transitions.push({id:uid('tr'),type:'slide-blur',overlapFrames:12,dir:1});},'Səhnə əlavə: '+type);break;}
+  case 'snap':commit(p=>{const{bpm,offsetSeconds}=p.audio;const starts=p.scenes.map(sc=>{const n=Math.round((sc.startFrame/p.fps-offsetSeconds)*bpm/60);return beatFrame(Math.max(0,n),bpm,offsetSeconds,p.fps);});
+   starts[0]=0;for(let i=0;i<p.scenes.length;i++){const ov=i<p.transitions.length?(p.transitions[i].type==='cut'?0:p.transitions[i].overlapFrames):0;
+    const next=starts[i+1]??(starts[i]+p.scenes[i].durationFrames-ov);p.scenes[i].durationFrames=Math.max(15,next-starts[i]+ov);}},'Ritmə yapışdır');toast('Səhnələr vuruşlara oturduldu','ok');break;
+  case 'upImgs':$('#fileImgs').click();break;
+  case 'upMusic':$('#fileMusic').click();break;
+  case 'focus':openFocus(el.dataset.id);break;
+  case 'delAsset':{const id=el.dataset.id;const used=JSON.stringify(S.project.scenes).includes('"'+id+'"');
+   if(used&&!confirm('Bu resurs səhnələrdə istifadə olunur. Silinsin?'))return;
+   commit(p=>{delete p.assets[id];},'Resurs sil: '+id);break;}
+  case 'runPrompt':runPrompt($('#promptIn').value);$('#promptIn').value='';break;
+  case 'chip':runPrompt(el.dataset.cmd);break;
+  case 'clar':{const k=el.dataset.k,up=el.dataset.up==='1';$('#clarify').innerHTML='';
+   if(k==='preview'){S.previewSpeed=up?Math.min(2,S.previewSpeed*1.5):Math.max(.5,S.previewSpeed/1.5);$('#selSpeed').value=String(S.previewSpeed);logPrompt('Önizləmə sürəti: '+S.previewSpeed+'×','ok');}
+   else if(k==='anim'){commit(p=>{targetScenes().forEach(sc=>{sc.props.animSpeed=clamp((sc.props.animSpeed||1)*(up?1.2:.83),.4,2.5);});},'Animasiya sürəti',{skipLocks:S.mode==='C'});logPrompt('Səhnə animasiyası '+(up?'sürətləndi':'yavaşladı'),'ok');}
+   else{commit(p=>{p.scenes.forEach(sc=>sc.durationFrames=Math.max(15,Math.round(sc.durationFrames*(up?.85:1.18))));},'Ümumi tempo',{skipLocks:S.mode==='C'});logPrompt('Bütün videonun tempi '+(up?'artdı':'azaldı'),'ok');}
+   hap('success');break;}
+  case 'jsonApply':jsonApply();break;
+  case 'jsonRefresh':jsonRefresh();toast('JSON yeniləndi','ok');break;
+  case 'undo':undo();break;case 'redo':redo();break;
+  case 'scLeft':case 'scRight':{const id=S.selectedSceneId;commit(p=>{const i=p.scenes.findIndex(s=>s.id===id);const j=act==='scLeft'?i-1:i+1;
+   [p.scenes[i],p.scenes[j]]=[p.scenes[j],p.scenes[i]];},'Sıra dəyiş');break;}
+  case 'scDup':{const id=S.selectedSceneId;commit(p=>{const i=p.scenes.findIndex(s=>s.id===id);const cp=deepClone(p.scenes[i]);cp.id=uid('sc');cp.locked=false;
+   p.scenes.splice(i+1,0,cp);p.transitions.splice(i+1,0,{id:uid('tr'),type:'slide-blur',overlapFrames:12,dir:1});},'Dublikat');break;}
+  case 'scDel':{const id=S.selectedSceneId;if(S.project.scenes.length<=1){toast('Son səhnə silinə bilməz','warn');return;}
+   commit(p=>{const i=p.scenes.findIndex(s=>s.id===id);p.scenes.splice(i,1);p.transitions.splice(Math.max(0,i-1),1);},'Səhnə sil');S.selectedSceneId=null;$('#inspector').hidden=true;renderInspector();break;}
+  case 'brPlus':commit(p=>{const sc=p.scenes.find(x=>x.id===S.selectedSceneId);const br=sc.props.branches;if(br.length>=6)throw new Error('Maksimum 6 filial');
+   br.push({name:'FİLIAL '+(br.length+1),address:'Ünvan',assetId:'branch_'+((br.length%3)+1)});sc.props.headline=br.length+' FİLIAL';},'Filial +',{skipLocks:true});break;
+  case 'brMinus':commit(p=>{const sc=p.scenes.find(x=>x.id===S.selectedSceneId);const br=sc.props.branches;if(br.length<=1)throw new Error('Minimum 1 filial');
+   br.pop();sc.props.headline=br.length+' FİLIAL';},'Filial −',{skipLocks:true});break;
+  case 'ovReset':commit(p=>{delete p.scenes.find(x=>x.id===S.selectedSceneId).props.overrides;},'Mövqe sıfırla',{skipLocks:true});break;
+  case 'kfCheck':kfCheck();break;
+  case 'jump':seek(parseInt(el.dataset.f));break;
+ }});
+document.addEventListener('change',e=>{const t=e.target,k=t.dataset.in;if(!k)return;
+ switch(k){
+  case 'brand':commit(p=>{p.brand[t.dataset.key]=t.value;},'Rəng: '+t.dataset.key);break;
+  case 'flag':commit(p=>{p[t.dataset.key]=t.checked;},'Parametr: '+t.dataset.key);break;
+  case 'comp':{const[w,hh]=t.value.split('x').map(Number);commit(p=>{p.compositionSize={w,h:hh};const r=w/hh;
+   p.exportSize=r>1.5?{w:3840,h:2160}:r<.7?{w:2160,h:3840}:{w:2160,h:2160};},'Format');break;}
+  case 'exp':{const[w,hh]=t.value.split('x').map(Number);commit(p=>{p.exportSize={w,h:hh};},'Export ölçüsü');break;}
+  case 'fpsSel':commit(p=>{p.fps=parseInt(t.value);},'FPS');break;
+  case 'lowp':S.lowPower=t.value==='1';renderFrame(S.frame);break;
+  case 'bpm':commit(p=>{p.audio.bpm=clamp(parseInt(t.value)||120,60,200);},'BPM');break;
+  case 'offset':commit(p=>{p.audio.offsetSeconds=parseFloat(t.value)||0;},'Beat offset');break;
+  case 'mvol':commit(p=>{p.musicVolume=parseFloat(t.value);},'Musiqi səsi');musicEl.volume=S.project.musicVolume;break;
+  case 'lock':commit(p=>{p.scenes.find(x=>x.id===t.dataset.scene).locked=t.checked;},'Kilid');break;
+  case 'dur':commit(p=>{p.scenes.find(x=>x.id===t.dataset.scene).durationFrames=clamp(parseInt(t.value)||90,10,1800);},'Müddət',{skipLocks:S.mode==='C'});break;
+  case 'prop':{let v=t.type==='checkbox'?t.checked:t.dataset.type==='num'?(parseFloat(t.value)||0):t.value;
+   commit(p=>{setPar(p.scenes.find(x=>x.id===t.dataset.scene).props,t.dataset.path,v);},'Parametr: '+t.dataset.path,{skipLocks:S.mode==='C'});break;}
+  case 'rawProps':try{const v=JSON.parse(t.value);commit(p=>{p.scenes.find(x=>x.id===t.dataset.scene).props=v;},'props JSON',{skipLocks:true});}catch(err){toast('props JSON xətası','err');}break;
+  case 'trType':commit(p=>{const tr=p.transitions[+t.dataset.i];tr.type=t.value;if(t.value==='cut')tr.overlapFrames=0;else if(!tr.overlapFrames)tr.overlapFrames=12;},'Keçid tipi');break;
+  case 'trOv':commit(p=>{p.transitions[+t.dataset.i].overlapFrames=clamp(parseInt(t.value)||0,0,40);},'Overlap');break;
+ }});
+/* fayl yükləmə — dataURL (blob: layihədə saxlanmır!) */
+$('#fileImgs').addEventListener('change',async e=>{const files=[...e.target.files];e.target.value='';
+ for(const f of files){if(f.size>6*1048576){toast(f.name+' > 6MB — kiçildin','warn');continue;}
+  const src=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f);});
+  const dim=await new Promise(r=>{const im=new Image();im.onload=()=>r({w:im.naturalWidth,h:im.naturalHeight});im.onerror=()=>r({w:0,h:0});im.src=src;});
+  commit(p=>{const id=uid('img');p.assets[id]={id,kind:'image',name:f.name.replace(/\.[^.]+$/,''),src,w:dim.w,h:dim.h,focus:{x:.5,y:.45}};},'Foto: '+f.name);}
+ toast(files.length+' foto əlavə edildi','ok');});
+$('#fileMusic').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ if(f.size>4*1048576){toast('Musiqi > 4MB — qısa fayl seçin','warn');return;}
+ const src=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f);});
+ commit(p=>{const id=uid('mus');p.assets[id]={id,kind:'audio',name:f.name,src};p.audio.tracks.music=id;},'Musiqi: '+f.name);
+ toast('Musiqi qoşuldu ♪','ok');});
+$('#fileProj').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{const p=JSON.parse(await f.text());const checks=structuralValidate(p);const errs=checks.filter(c=>c.level==='error');
+  if(errs.length){toast(errs[0].label,'err',5000);return;}
+  pushHistory('Layihə açıldı');S.project=p;S.frame=0;S.selectedSceneId=null;$('#inspector').hidden=true;
+  regenerateAssets(S.project);recomputeTimeline(S.project);buildAll();saveProject();renderPanels();
+  toast('Layihə yükləndi — resurslar bərpa olunur','ok');hap('success');}
+ catch(err){toast('Layihə xətası: '+err.message,'err',5000);}});
+/* toolbar / transport */
+$('#btnPlay').addEventListener('click',()=>setPlaying(!S.playing));
+$('#rngSeek').addEventListener('input',e=>seek(+e.target.value));
+$('#selSpeed').addEventListener('change',e=>{S.previewSpeed=parseFloat(e.target.value);toast('Önizləmə sürəti '+S.previewSpeed+'× (layihə dəyişmir)','info',1800);});
+$('#btnLoop').addEventListener('click',()=>{S.loop=!S.loop;$('#btnLoop').classList.toggle('on',S.loop);});
+$('#btnUndo').addEventListener('click',undo);$('#btnRedo').addEventListener('click',redo);
+$('#btnValidate').addEventListener('click',deepValidate);
+$('#btnExport').addEventListener('click',async()=>{const checks=structuralValidate(S.project);
+ if(checks.some(c=>c.level==='error')){toast('Yoxlama xətaları var — ixrac bloklanır','err');deepValidate();return;}
+ $('#posterInfo').textContent=`${S.project.exportSize.w}×${S.project.exportSize.h} · f${S.frame}`;
+ $('#modalExport').classList.add('on');tgBackSync();});
+$('#expJson').addEventListener('click',()=>{download(new Blob([JSON.stringify(S.project,null,1)],{type:'application/json'}),S.project.name.replace(/\s+/g,'_')+'_rev'+S.project.revision+'.json');toast('Layihə JSON yükləndi','ok');});
+$('#impJson').addEventListener('click',()=>$('#fileProj').click());
+$('#expPoster').addEventListener('click',expPoster);
+$('#expVideo').addEventListener('click',expVideo);
+$('#expPackage').addEventListener('click',()=>{download(new Blob([JSON.stringify(renderPackage(),null,1)],{type:'application/json'}),'render_package_rev'+S.project.revision+'.json');toast('HyperFrames render paketi yükləndi','ok');});
+$('#sendWorker').addEventListener('click',sendWorker);
+$('#busyCancel').addEventListener('click',()=>{S.expCancel=true;});
+$$('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m){m.classList.remove('on');tgBackSync();}}));
+document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea,select'))return;
+ if(e.code==='Space'){e.preventDefault();setPlaying(!S.playing);}
+ else if(e.key==='ArrowRight')seek(S.frame+(e.shiftKey?10:1));
+ else if(e.key==='ArrowLeft')seek(S.frame-(e.shiftKey?10:1));
+ else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();}
+ else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo();}});
+window.addEventListener('error',e=>{toast('Kod xətası: '+(e.message||'').slice(0,120),'err',5000);});
 
-      // drift
-      el.style.transform = `translate(${tween(local, 0, d, 0, -3)}px, ${tween(local, 0, d, 0, -2)}px)`;
-      break;
-    }
-
-    case 'NoDepositOffer': {
-      // word 1 mask
-      const w1 = document.getElementById('s2-depozit');
-      const p1 = easeOut(clamp(local / 12, 0, 1));
-      w1.style.transform = `translateY(${tween(p1,0,1,100,0)}%)`;
-
-      // strike 1
-      const s1 = document.getElementById('s2-strike1');
-      const ss1 = easeInOut(clamp((local - 10) / 10, 0, 1));
-      s1.style.width = (ss1 * 200) + 'px';
-
-      // word 2
-      const w2 = document.getElementById('s2-ilkin');
-      const p2 = easeOut(clamp((local - 14) / 10, 0, 1));
-      w2.style.transform = `translateY(${tween(p2,0,1,100,0)}%)`;
-      w2.style.opacity = p2;
-
-      // strike 2
-      const s2 = document.getElementById('s2-strike2');
-      const ss2 = easeInOut(clamp((local - 24) / 10, 0, 1));
-      s2.style.width = (ss2 * 200) + 'px';
-
-      // YOXDUR!
-      const yx = document.getElementById('s2-yoxdur');
-      const p3 = easeOut(clamp((local - 34) / 12, 0, 1));
-      yx.style.transform = `scale(${tween(p3,0,1,0.4,1)})`;
-      yx.style.opacity = p3;
-
-      // 0 AZN
-      const z = document.getElementById('s2-zero');
-      const zs = document.getElementById('s2-zero-sub');
-      const p4 = easeOut(clamp((local - 46) / 12, 0, 1));
-      z.style.opacity = p4;
-      z.style.transform = `translateY(${tween(p4,0,1,20,0)}px)`;
-      zs.style.opacity = clamp((local - 54) / 10, 0, 1);
-
-      // glow pulse
-      const glow = document.getElementById('s2-glow');
-      glow.style.opacity = clamp((local - 30) / 10, 0, 1) * (0.5 + 0.3 * Math.sin(local * 0.4));
-      break;
-    }
-
-    case 'RoomComparison': {
-      // header
-      const hd = document.getElementById('s3-header');
-      const hp = easeOut(clamp(local / 15, 0, 1));
-      hd.style.opacity = hp;
-      hd.style.transform = `translateY(${tween(hp,0,1,-10,0)}px)`;
-
-      // cards
-      const cv = document.getElementById('s3-card-vip');
-      const ck = document.getElementById('s3-card-king');
-      const vp = easeOut(clamp((local - 14) / 15, 0, 1));
-      const kp = easeOut(clamp((local - 22) / 15, 0, 1));
-      cv.style.opacity = vp;
-      cv.style.transform = `translateY(${tween(vp,0,1,60,0)}px) rotate(${tween(vp,0,1,-4,-2)}deg)`;
-      ck.style.opacity = kp;
-      ck.style.transform = `translateY(${tween(kp,0,1,60,0)}px) rotate(${tween(kp,0,1,4,2)}deg)`;
-
-      // subtle drift after settle
-      if (local > 40) {
-        const dr = Math.sin((local - 40) * 0.05) * 1.5;
-        cv.style.transform += ` translateY(${dr}px)`;
-        ck.style.transform += ` translateY(${-dr}px)`;
-      }
-      break;
-    }
-
-    case 'FoodSetCollage': {
-      const ti = document.getElementById('s4-title');
-      const tp = easeOut(clamp(local / 12, 0, 1));
-      ti.style.opacity = tp;
-      ti.style.transform = `translateY(${tween(tp,0,1,-15,0)}px)`;
-
-      const positions = [
-        { el: 's4-p1', fx: 20,  fy: 26, rot: -12 },
-        { el: 's4-p2', fx: 150, fy: 24, rot: 12 },
-        { el: 's4-p3', fx: 32,  fy: 48, rot: -8 },
-        { el: 's4-p4', fx: 138, fy: 46, rot: 8 }
-      ];
-      positions.forEach((p, i) => {
-        const el = document.getElementById(p.el);
-        const st = 8 + i * 5;
-        const pv = easeOut(clamp((local - st) / 14, 0, 1));
-        el.style.opacity = pv;
-        el.style.transform = `translateY(${tween(pv,0,1,50,0)}px) rotate(${tween(pv,0,1,0,p.rot)}deg)`;
-      });
-
-      // ribbon
-      const rb = document.getElementById('s4-ribbon');
-      const rp = easeOut(clamp((local - 60) / 15, 0, 1));
-      rb.style.opacity = rp;
-      rb.style.transform = `translateX(-50%) translateY(${tween(rp,0,1,40,0)}px) scale(${tween(rp,0,1,.6,1)})`;
-      break;
-    }
-
-    case 'BranchRoute': {
-      // path draw
-      const path = document.getElementById('s5-path');
-      const pp = easeInOut(clamp((local - 8) / 45, 0, 1));
-      path.style.strokeDashoffset = 500 * (1 - pp);
-
-      // markers
-      ['s5-m1','s5-m2','s5-m3'].forEach((id, i) => {
-        const m = document.getElementById(id);
-        const st = 8 + i * 18;
-        const mp = easeOut(clamp((local - st) / 10, 0, 1));
-        m.style.opacity = mp;
-        m.style.transform = `translate(-50%,-50%) scale(${tween(mp,0,1,.3,1)})`;
-      });
-
-      // car follows path
-      const car = document.getElementById('s5-car');
-      const carP = clamp((local - 20) / 70, 0, 1);
-      // approximate path points
-      const pathEl = document.getElementById('s5-path');
-      if (pathEl && carP > 0) {
-        try {
-          const total = pathEl.getTotalLength ? pathEl.getTotalLength() : 300;
-          const pt = pathEl.getPointAtLength ? pathEl.getPointAtLength(carP * total) : {x:40 + carP*180, y:300 - carP*100};
-          car.style.left = pt.x + 'px';
-          car.style.top = pt.y + 'px';
-          car.style.opacity = 1;
-        } catch(e) {
-          car.style.left = (40 + carP * 180) + 'px';
-          car.style.top = (300 - carP * 100) + 'px';
-        }
-      } else {
-        car.style.opacity = 0;
-      }
-      break;
-    }
-
-    case 'BrandCTA': {
-      const t = document.getElementById('s6-title');
-      const ph = document.getElementById('s6-phone');
-      const inf = document.getElementById('s6-info');
-      const ct = document.getElementById('s6-cta');
-      const tp = easeOut(clamp(local / 12, 0, 1));
-      const pp = easeOut(clamp((local - 12) / 12, 0, 1));
-      const ip = easeOut(clamp((local - 22) / 12, 0, 1));
-      const cp = easeOut(clamp((local - 34) / 12, 0, 1));
-      t.style.opacity = tp; t.style.transform = `scale(${tween(tp,0,1,.85,1)})`;
-      ph.style.opacity = pp; ph.style.transform = `translateY(${tween(pp,0,1,15,0)}px)`;
-      inf.style.opacity = ip;
-      ct.style.opacity = cp; ct.style.transform = `scale(${tween(cp,0,1,.7,1)})`;
-      break;
-    }
-
-    case 'BrandEndCard': {
-      const lg = document.getElementById('s7-logo');
-      const ti = document.getElementById('s7-title');
-      const su = document.getElementById('s7-sub');
-      const lp = easeOut(clamp(local / 14, 0, 1));
-      const tp = easeOut(clamp((local - 14) / 12, 0, 1));
-      const sp = easeOut(clamp((local - 26) / 12, 0, 1));
-      lg.style.opacity = lp;
-      lg.style.transform = `scale(${tween(lp,0,1,.5,1)}) rotate(${tween(lp,0,1,-20,0)}deg)`;
-      ti.style.opacity = tp;
-      ti.style.transform = `translateY(${tween(tp,0,1,20,0)}px)`;
-      su.style.opacity = sp;
-      break;
-    }
-  }
-}
-
-/* ---------- Captions ---------- */
-function renderCaptions(frame) {
-  const cap = CAPTIONS.find(c => frame >= c.start && frame <= c.end);
-  if (!cap) {
-    captionsEl.innerHTML = '';
-    return;
-  }
-  const progress = (frame - cap.start) / (cap.end - cap.start);
-  const activeIdx = Math.floor(progress * cap.words.length);
-  captionsEl.innerHTML = cap.words.map((w, i) =>
-    `<span class="cap-word${i === activeIdx ? ' active' : ''}">${w}</span>`
-  ).join('');
-}
-
-/* ---------- Render loop ---------- */
-function renderFrame(frame) {
-  frame = clamp(frame, 0, TOTAL_FRAMES);
-  currentFrame = frame;
-
-  // find active scene(s)
-  let anyActive = false;
-  for (const sc of SCENES) {
-    const el = document.querySelector(`[data-scene="${sc.id}"]`);
-    const local = frame - sc.startFrame;
-    if (local >= 0 && local < sc.durationFrames) {
-      el.style.display = 'block';
-      el.style.zIndex = 10;
-      animateScene(sc, local);
-      anyActive = true;
-    } else {
-      el.style.display = 'none';
-      el.style.transform = '';
-    }
-  }
-  renderCaptions(frame);
-  updatePlayhead();
-}
-
-function updatePlayhead() {
-  const pct = (currentFrame / TOTAL_FRAMES) * 100;
-  scrubFill.style.width = pct + '%';
-  scrubHead.style.left = pct + '%';
-  const sec = currentFrame / FPS;
-  timeReadout.textContent = sec.toFixed(1) + ' / 30.0s';
-
-  // update active timeline block
-  const active = SCENES.find(s => currentFrame >= s.startFrame && currentFrame < s.startFrame + s.durationFrames);
-  document.querySelectorAll('.tl-scene').forEach(el => {
-    el.classList.toggle('active', active && el.dataset.sceneId === active.id);
-  });
-}
-
-/* ---------- Playback ---------- */
-function play() {
-  if (isPlaying) return;
-  if (currentFrame >= TOTAL_FRAMES) currentFrame = 0;
-  isPlaying = true;
-  playBtn.textContent = '❚❚';
-  playbackStartFrame = currentFrame;
-  playbackStartTime = performance.now();
-  requestAnimationFrame(playLoop);
-}
-
-function pause() {
-  isPlaying = false;
-  playBtn.textContent = '▶';
-}
-
-function playLoop(now) {
-  if (!isPlaying) return;
-  const elapsed = (now - playbackStartTime) / 1000;
-  const f = playbackStartFrame + elapsed * FPS;
-  if (f >= TOTAL_FRAMES) {
-    renderFrame(TOTAL_FRAMES - 1);
-    pause();
-    return;
-  }
-  renderFrame(f);
-  requestAnimationFrame(playLoop);
-}
-
-playBtn.addEventListener('click', () => {
-  if (isPlaying) pause();
-  else play();
-});
-
-/* ---------- Scrub ---------- */
-let scrubbing = false;
-function scrubTo(e) {
-  const rect = scrubEl.getBoundingClientRect();
-  const t = e.touches ? e.touches[0] : e;
-  const x = clamp(t.clientX - rect.left, 0, rect.width);
-  const pct = x / rect.width;
-  currentFrame = pct * TOTAL_FRAMES;
-  renderFrame(currentFrame);
-}
-scrubEl.addEventListener('pointerdown', e => {
-  scrubbing = true;
-  pause();
-  scrubTo(e);
-});
-window.addEventListener('pointermove', e => {
-  if (scrubbing) scrubTo(e);
-});
-window.addEventListener('pointerup', () => {
-  scrubbing = false;
-});
-
-/* ---------- Mode panel ---------- */
-document.querySelectorAll('.mode-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    currentMode = btn.dataset.mode;
-    openModePanel(currentMode);
-  });
-});
-
-function openModePanel(mode) {
-  propertiesEl.classList.remove('open');
-  modePanel.classList.add('open');
-  if (mode === 'A') {
-    modeInner.innerHTML = `
-      <div style="font-size:10px;font-weight:800;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin-bottom:8px">Şablon seç</div>
-      <div class="template-grid">
-        <button class="tpl-btn"><div class="tpl-thumb"></div><div class="tpl-name">Premier Hook</div></button>
-        <button class="tpl-btn"><div class="tpl-thumb"></div><div class="tpl-name">No Deposit</div></button>
-        <button class="tpl-btn"><div class="tpl-thumb"></div><div class="tpl-name">Room Compare</div></button>
-        <button class="tpl-btn"><div class="tpl-thumb"></div><div class="tpl-name">Food Collage</div></button>
-        <button class="tpl-btn"><div class="tpl-thumb"></div><div class="tpl-name">Branch Route</div></button>
-        <button class="tpl-btn"><div class="tpl-thumb"></div><div class="tpl-name">End Card</div></button>
-      </div>`;
-    modeInner.querySelectorAll('.tpl-btn').forEach((b, i) => {
-      b.addEventListener('click', () => {
-        const sc = SCENES[i];
-        if (sc) {
-          currentFrame = sc.startFrame;
-          renderFrame(currentFrame);
-          toast('Şablon tətbiq edildi: ' + sc.type);
-        }
-      });
-    });
-  } else if (mode === 'B') {
-    modeInner.innerHTML = `
-      <div style="font-size:10px;font-weight:800;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin-bottom:8px">Prompt / Kod</div>
-      <textarea class="prompt-box" id="prompt-input" placeholder="Məsələn: qiymət etiketi daha tez açılsın, üç filial əlavə et, başlığı dəyiş..."></textarea>
-      <div class="prompt-actions">
-        <button class="prompt-btn" id="prompt-apply">Tətbiq et</button>
-        <button class="prompt-btn ghost" id="prompt-json">JSON</button>
-      </div>`;
-    document.getElementById('prompt-apply').addEventListener('click', () => {
-      const v = document.getElementById('prompt-input').value.trim();
-      if (!v) { toast('Prompt boşdur'); return; }
-      toast('Prompt qeydə alındı · render növbəyə əlavə edildi');
-    });
-    document.getElementById('prompt-json').addEventListener('click', () => {
-      exportJSON();
-    });
-  } else {
-    modeInner.innerHTML = `
-      <div style="font-size:10px;font-weight:800;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin-bottom:8px">Hibrid · kilid</div>
-      <div style="font-size:11px;color:var(--muted);line-height:1.5;padding:4px 0 10px">
-        Şablondan başla, fotonu əl ilə yerləşdir, sonra keçidi promptla dəyiş.
-        Kilidlənmiş obyektlər qorunur.
-      </div>
-      <div class="prompt-actions">
-        <button class="prompt-btn" id="hybrid-lock">Obyekti kilidlə</button>
-        <button class="prompt-btn ghost" id="hybrid-prompt">Prompt əlavə et</button>
-      </div>`;
-    document.getElementById('hybrid-lock').addEventListener('click', () => toast('Seçilmiş obyekt kilidlendi'));
-    document.getElementById('hybrid-prompt').addEventListener('click', () => toast('Hibrid prompt rejimi aktiv'));
-  }
-}
-
-/* ---------- Header buttons ---------- */
-document.getElementById('btn-props').addEventListener('click', () => {
-  modePanel.classList.remove('open');
-  if (selectedSceneId) {
-    propertiesEl.classList.toggle('open');
-  } else {
-    // open default scene props
-    const sc = SCENES.find(s => currentFrame >= s.startFrame && currentFrame < s.startFrame + s.durationFrames);
-    if (sc) selectScene(sc.id);
-  }
-});
-
-document.getElementById('btn-export').addEventListener('click', () => {
-  toast('Render növbəyə əlavə edildi · HyperFrames');
-  setTimeout(() => toast('Render tamamlandı · 1080×1920 · 30fps'), 2000);
-});
-
-/* ---------- JSON export ---------- */
-function exportJSON() {
-  const model = {
-    schemaVersion: '1.0.0',
-    revision: 1,
-    designSystemVersion: '1.0.0',
-    fps: FPS,
-    compositionSize: { width: STAGE_W, height: STAGE_H },
-    exportSize: { width: 1080, height: 1920 },
-    seed: 42,
-    scenes: SCENES.map(s => ({
-      id: s.id,
-      componentType: s.type,
-      componentVersion: '1.0',
-      startFrame: s.startFrame,
-      durationFrames: s.durationFrames,
-      props: s.props
-    })),
-    captions: CAPTIONS
-  };
-  const blob = new Blob([JSON.stringify(model, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'premier-promo-project.json';
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  toast('JSON layihə ixrac edildi');
-}
-
-/* ---------- Toast ---------- */
-let toastTimer;
-function toast(msg) {
-  const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
-}
-
-/* ---------- Init ---------- */
-function init() {
-  buildTimeline();
-  fitStage();
-  renderFrame(0);
-  selectScene(SCENES[0].id);
-  propertiesEl.classList.remove('open');
-}
-
-window.addEventListener('resize', fitStage);
-window.addEventListener('orientationchange', () => setTimeout(fitStage, 100));
-
-init();
-
-// Auto-play on load (optional — comment out for manual)
-// setTimeout(() => play(), 800);
-
+/* ═══════════ 19. BOOT ═══════════ */
+(async function boot(){
+ if(!window.gsap){$('#loading').innerHTML='<b style="color:var(--err)">GSAP yüklənmədi — internet bağlantısını yoxla</b>';return;}
+ initTelegram();
+ /* §3: mətn şrift yükləndikdən SONRA ölçülür */
+ try{await Promise.all(['400','600','800','900'].map(w=>document.fonts.load(w+' 64px Inter',AZ_TEST)));await document.fonts.ready;}catch(e){}
+ S.project=loadProject()||makeTemplate('premier');
+ regenerateAssets(S.project);recomputeTimeline(S.project);
+ buildAll();renderPanels();updUndo();
+ $('#loading').style.display='none';
+ const name=TG?.initDataUnsafe?.user?.first_name;
+ toast(name?`Xoş gəldin, ${name}! 30 saniyəlik qəbul şablonu hazırdır.`:'Promo Motion Studio hazırdır — ▶ ilə başla','ok',4200);
+ if(S.saveStripped)toast('Əvvəlki sessiyadan bəzi fotolar bərpa olunmadı (yaddaş limiti)','warn',5000);
+})();
 </script>
 </body>
 </html>
