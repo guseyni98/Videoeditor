@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Hüseyni Motion Studio — Telegram Mini App</title>
+  <title>Hüseyni Motion Studio Pro — Telegram Mini App</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
-      --bg: #0b1115;
-      --panel: #121b22;
-      --panel-2: #18242e;
+      --bg: #090e12;
+      --panel: #111920;
+      --panel-2: #17222c;
       --border: rgba(255, 255, 255, 0.09);
       --text: #f3f7fa;
-      --muted: #93a6b5;
+      --muted: #8fa3b4;
       --accent: #38e8c6;
       --accent-2: #5aa9ff;
       --warn: #ffbe4f;
@@ -29,7 +29,7 @@
     body {
       margin: 0;
       padding-top: var(--safe-top);
-      padding-bottom: calc(var(--safe-bottom) + 12px);
+      padding-bottom: calc(var(--safe-bottom) + 18px);
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
@@ -37,7 +37,7 @@
     }
 
     .app {
-      max-width: 980px;
+      max-width: 1040px;
       margin: 0 auto;
       padding: 12px;
       display: flex;
@@ -64,15 +64,15 @@
     }
 
     .brand-badge {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #071013;
-      font-weight: 800;
+      color: #061013;
+      font-weight: 900;
       display: grid;
       place-items: center;
-      font-size: 15px;
+      font-size: 14px;
     }
 
     .brand-title {
@@ -96,7 +96,7 @@
       border: 1px solid var(--border);
       flex: 1;
       min-width: 260px;
-      max-width: 460px;
+      max-width: 470px;
     }
 
     .mode-btn {
@@ -108,18 +108,19 @@
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
-      transition: 0.18s ease;
+      transition: 0.16s ease;
       white-space: nowrap;
     }
 
     .mode-btn.active {
       background: var(--panel-2);
       color: var(--text);
-      box-shadow: inset 0 0 0 1px rgba(56, 232, 198, 0.35);
+      box-shadow: inset 0 0 0 1px rgba(56, 232, 198, 0.38);
     }
 
-    .history-actions {
+    .top-actions {
       display: flex;
+      flex-wrap: wrap;
       gap: 6px;
     }
 
@@ -132,7 +133,7 @@
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 8px 12px;
+      padding: 8px 11px;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
@@ -144,7 +145,7 @@
     }
 
     .btn:disabled {
-      opacity: 0.42;
+      opacity: 0.4;
       cursor: not-allowed;
     }
 
@@ -156,21 +157,13 @@
     }
 
     .btn.warn {
-      border-color: rgba(255, 190, 79, 0.4);
+      border-color: rgba(255, 190, 79, 0.45);
       color: var(--warn);
     }
 
-    .grid-main {
-      display: grid;
-      grid-template-columns: 1.05fr 0.95fr;
-      gap: 12px;
-      align-items: start;
-    }
-
-    @media (max-width: 820px) {
-      .grid-main {
-        grid-template-columns: 1fr;
-      }
+    .btn.danger {
+      border-color: rgba(255, 107, 107, 0.45);
+      color: var(--danger);
     }
 
     .card {
@@ -190,17 +183,67 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
       gap: 8px;
     }
 
     .pill {
       font-size: 11px;
       color: var(--accent);
-      background: rgba(56, 232, 198, 0.12);
+      background: rgba(56, 232, 198, 0.11);
       border: 1px solid rgba(56, 232, 198, 0.25);
       padding: 2px 8px;
       border-radius: 999px;
       font-weight: 600;
+    }
+
+    .catalog-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: thin;
+    }
+
+    .tpl-chip {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 11px;
+      min-width: 162px;
+      cursor: pointer;
+      text-align: left;
+      transition: 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .tpl-chip.active {
+      border-color: var(--accent);
+      background: rgba(56, 232, 198, 0.09);
+    }
+
+    .tpl-name {
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .tpl-tag {
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    .grid-main {
+      display: grid;
+      grid-template-columns: 1.04fr 0.96fr;
+      gap: 12px;
+      align-items: start;
+    }
+
+    @media (max-width: 840px) {
+      .grid-main {
+        grid-template-columns: 1fr;
+      }
     }
 
     .stage-wrap {
@@ -211,7 +254,7 @@
       display: flex;
       justify-content: center;
       align-items: center;
-      min-height: 290px;
+      min-height: 295px;
       overflow: hidden;
     }
 
@@ -221,14 +264,14 @@
       max-height: 410px;
       width: auto;
       height: auto;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
     }
 
     .transport {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
     }
 
     .timeline-row {
@@ -247,42 +290,33 @@
       font-size: 12px;
       font-variant-numeric: tabular-nums;
       color: var(--muted);
-      min-width: 118px;
+      min-width: 132px;
       text-align: right;
     }
 
-    .catalog-strip {
+    .scene-bar {
       display: flex;
-      gap: 8px;
-      overflow-x: auto;
-      padding-bottom: 4px;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
     }
 
-    .tpl-chip {
-      background: var(--panel-2);
+    .scene-tab {
+      padding: 6px 10px;
+      border-radius: 9px;
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 8px 10px;
-      min-width: 148px;
-      cursor: pointer;
-      text-align: left;
-      transition: 0.15s ease;
-    }
-
-    .tpl-chip.active {
-      border-color: var(--accent);
-      background: rgba(56, 232, 198, 0.08);
-    }
-
-    .tpl-name {
-      font-size: 12px;
-      font-weight: 700;
-      margin-bottom: 2px;
-    }
-
-    .tpl-tag {
-      font-size: 10px;
+      background: var(--bg);
       color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .scene-tab.active {
+      color: var(--text);
+      border-color: var(--accent);
+      background: rgba(56, 232, 198, 0.11);
     }
 
     .field {
@@ -299,6 +333,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 6px;
     }
 
     .field input[type="text"],
@@ -314,11 +349,21 @@
       font-size: 12px;
     }
 
+    .field input[type="color"] {
+      width: 100%;
+      height: 36px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 2px;
+      cursor: pointer;
+    }
+
     .field textarea.code {
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      min-height: 170px;
-      line-height: 1.45;
-      font-size: 11.5px;
+      min-height: 165px;
+      line-height: 1.42;
+      font-size: 11px;
     }
 
     .row-2 {
@@ -327,33 +372,10 @@
       gap: 8px;
     }
 
-    .scene-list {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .scene-tab {
-      padding: 6px 10px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--muted);
-      font-size: 11.5px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .scene-tab.active {
-      color: var(--text);
-      border-color: var(--accent);
-      background: rgba(56, 232, 198, 0.1);
-    }
-
     .lock-badge {
       font-size: 11px;
-      padding: 3px 8px;
-      border-radius: 8px;
+      padding: 2px 7px;
+      border-radius: 7px;
       border: 1px solid var(--border);
       background: var(--bg);
       color: var(--muted);
@@ -386,10 +408,63 @@
       color: var(--danger);
     }
 
+    .diff-box {
+      font-size: 11px;
+      background: var(--bg);
+      border: 1px dashed rgba(90, 169, 255, 0.4);
+      border-radius: 10px;
+      padding: 8px 10px;
+      color: #c7dcf2;
+      line-height: 1.45;
+    }
+
     .export-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 7px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 6, 9, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 90;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 640px;
+      max-height: 84vh;
+      overflow-y: auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .skill-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+
+    .hint-muted {
+      font-size: 11px;
+      color: var(--muted);
     }
   </style>
 </head>
@@ -399,8 +474,8 @@
       <div class="brand">
         <div class="brand-badge">HM</div>
         <div>
-          <div class="brand-title">Hüseyni Motion Studio</div>
-          <div class="brand-sub">Kadr-dəqiqəli Video &amp; Səhnə Mini App</div>
+          <div class="brand-title">Hüseyni Motion Studio Pro</div>
+          <div class="brand-sub">11 Səhnə · A/B/C Rejim · Kadr-Dəqiqəli Mini App</div>
         </div>
       </div>
 
@@ -410,15 +485,17 @@
         <button class="mode-btn" data-mode="C" onclick="setMode('C')">C · Hibrid</button>
       </div>
 
-      <div class="history-actions">
-        <button class="btn" id="undoBtn" onclick="undo()" title="Geri qaytar">↶ Geri</button>
-        <button class="btn" id="redoBtn" onclick="redo()" title="Yenidən tətbiq et">↷ İrəli</button>
+      <div class="top-actions">
+        <button class="btn" id="undoBtn" onclick="undo()">↶ Geri</button>
+        <button class="btn" id="redoBtn" onclick="redo()">↷ İrəli</button>
+        <button class="btn" onclick="openSkillModal()">📚 Skill &amp; GitHub</button>
+        <button class="btn warn" onclick="resetAutoSave()">↺ Sıfırla</button>
       </div>
     </header>
 
     <section class="card">
       <div class="card-title">
-        <span>Hazır Şablon Kataloqu</span>
+        <span>Hazır Səhnə Kataloqu (11 Şablon)</span>
         <span class="pill" id="activeModePill">Rejim: A · Şablon</span>
       </div>
       <div class="catalog-strip" id="catalogStrip"></div>
@@ -437,9 +514,10 @@
 
         <div class="transport">
           <button class="btn primary" id="playBtn" onclick="togglePlay()">▶ Oynat</button>
-          <button class="btn" onclick="stepFrame(-1)">-1 kadr</button>
-          <button class="btn" onclick="stepFrame(1)">+1 kadr</button>
+          <button class="btn" onclick="stepFrame(-1)">-1</button>
+          <button class="btn" onclick="stepFrame(1)">+1</button>
           <button class="btn" id="loopBtn" onclick="toggleLoop()">🔁 Loop: Açıq</button>
+          <button class="btn" id="soundBtn" onclick="toggleSound()">🔊 Səs: Açıq</button>
 
           <select id="formatSelect" onchange="changeFormat(this.value)" style="width:auto;">
             <option value="9:16">9:16 (720×1280)</option>
@@ -448,9 +526,9 @@
           </select>
 
           <select id="speedSelect" onchange="previewSpeed = parseFloat(this.value)" style="width:auto;">
-            <option value="0.5">0.5× baxış</option>
-            <option value="1" selected>1× baxış</option>
-            <option value="2">2× baxış</option>
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="2">2×</option>
           </select>
         </div>
 
@@ -464,19 +542,78 @@
           <button class="btn" id="recordBtn" onclick="toggleRecordVideo()">🎬 Video Yaz</button>
           <button class="btn" onclick="downloadJSON()">💾 project.json</button>
           <button class="btn" onclick="document.getElementById('importFile').click()">📂 JSON Aç</button>
+          <button class="btn" onclick="shareTelegram()">📤 Paylaş</button>
           <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importJSON(event)" />
         </div>
-        <div class="status-box" id="statusBox">Hazırdır. Kadr nömrəsi və zaman xətti sinxron işləyir.</div>
+
+        <div class="status-box" id="statusBox">Hazırdır. Avto-yaddaş aktivdir.</div>
       </section>
 
       <section class="card" id="editorPanel"></section>
     </div>
   </div>
 
+  <!-- Press-and-Hold Səhnə Menyusu -->
+  <div class="modal-backdrop" id="sceneActionModal" onclick="closeModal('sceneActionModal')">
+    <div class="modal-card" onclick="event.stopPropagation()" style="max-width: 380px;">
+      <div class="card-title">
+        <span id="sceneModalTitle">Səhnə Əməliyyatları</span>
+        <button class="btn" onclick="closeModal('sceneActionModal')">✕</button>
+      </div>
+      <div class="hint-muted">Səhnə üzərində basıb saxlamaqla açılan menyu</div>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button class="btn" onclick="duplicateScene(sceneActionIndex); closeModal('sceneActionModal')">📄 Səhnəni Dublikat Et</button>
+        <button class="btn" onclick="moveScene(sceneActionIndex, -1); closeModal('sceneActionModal')">⬆ Yuxarı Daşı</button>
+        <button class="btn" onclick="moveScene(sceneActionIndex, 1); closeModal('sceneActionModal')">⬇ Aşağı Daşı</button>
+        <button class="btn danger" onclick="deleteScene(sceneActionIndex); closeModal('sceneActionModal')">🗑 Səhnəni Sil</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GitHub Skill & Baza Pəncərəsi -->
+  <div class="modal-backdrop" id="skillModal" onclick="closeModal('skillModal')">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <div class="card-title">
+        <span>📚 GitHub Skill &amp; Dizayn Qaydaları</span>
+        <button class="btn" onclick="closeModal('skillModal')">✕</button>
+      </div>
+
+      <div class="skill-item">
+        <strong>1. Əsas Repo:</strong> <code>heygen-com/hyperframes</code> &amp; <code>hyperframes-launch-video</code><br />
+        HTML/CSS/JS + GSAP + Three.js + Lottie + Canvas əsaslı səhnə quruluşu və kadr-dəqiqəli vaxt idarəetməsi.
+      </div>
+
+      <div class="skill-item">
+        <strong>2. İcma &amp; Reel Skill-ləri:</strong> <code>hyperframes-community-skills</code>, <code>hyperframes-motion-reel-skill</code>, <code>awesome-claude-video-skills</code><br />
+        Ritmə bağlı promo kadrlar, 3D/partikul aksentlər və izahlı səhnə axınları.
+      </div>
+
+      <div class="skill-item">
+        <strong>3. Azərbaycan Dili &amp; Format Skill-i:</strong><br />
+        <code>Ə, ə, Ğ, ğ, İ, ı, Ö, ö, Ş, ş, Ü, ü, Ç, ç</code> və <code>₼</code> simvollarını kəsmədən göstər; 9:16, 16:9 və 1:1 ölçülərində təhlükəsiz kənar saxla.
+      </div>
+
+      <div class="skill-item">
+        <strong>4. Kilidli Qat Məntiqi (C Rejimi):</strong><br />
+        Qiymət, başlıq və ya loqo kilidlənəndə həm sürətli əmrlər, həm də yapışdırılan JSON dəyişiklik paketləri kilidli sahələri dəyişmir.
+      </div>
+    </div>
+  </div>
+
   <script>
-    if (window.Telegram && window.Telegram.WebApp) {
-      window.Telegram.WebApp.ready();
-      window.Telegram.WebApp.expand();
+    const STORAGE_KEY = "huseyni_motion_studio_pro_v1";
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    function haptic(style = "light") {
+      try {
+        if (tg && tg.HapticFeedback) {
+          tg.HapticFeedback.impactOccurred(style);
+        }
+      } catch (_) {}
     }
 
     const FORMAT_DIMS = {
@@ -487,27 +624,25 @@
 
     const TEMPLATES = {
       "govoice-pack": {
-        name: "GoVoice Tanıtım (2 Səhnə)",
+        name: "1. GoVoice Tanıtım",
         tag: "Multi-Scene · Promo",
         build: () => ({
-          schemaVersion: 1,
+          schemaVersion: 2,
           id: "govoice-intro",
           revision: 1,
           fps: 30,
           format: "9:16",
           ...FORMAT_DIMS["9:16"],
           seed: 42,
-          theme: {
-            background: "#0f2226",
-            foreground: "#f5faf8",
-            accent: "#38e8c6"
-          },
+          theme: { background: "#0f2226", foreground: "#f5faf8", accent: "#38e8c6" },
           activeSceneIndex: 0,
           lockedProps: [],
+          lastDiffSummary: "Başlanğıc layihə yükləndi.",
           scenes: [
             {
               id: "opening",
               template: "type-reveal",
+              transition: "fade",
               durationFrames: 90,
               props: {
                 title: "Səsini mətnə çevir",
@@ -520,6 +655,7 @@
             {
               id: "closing",
               template: "cta-card",
+              transition: "slide",
               durationFrames: 60,
               props: {
                 brand: "GoVoice",
@@ -532,27 +668,25 @@
         })
       },
       "kinetic-type": {
-        name: "Sözün Ritmi",
-        tag: "Motion Typography",
+        name: "2. Sözün Ritmi",
+        tag: "Motion Typography · 3s",
         build: () => ({
-          schemaVersion: 1,
+          schemaVersion: 2,
           id: "kinetic-rhythm",
           revision: 1,
           fps: 30,
           format: "9:16",
           ...FORMAT_DIMS["9:16"],
           seed: 108,
-          theme: {
-            background: "#12131c",
-            foreground: "#ffffff",
-            accent: "#ffbe4f"
-          },
+          theme: { background: "#12131c", foreground: "#ffffff", accent: "#ffbe4f" },
           activeSceneIndex: 0,
           lockedProps: [],
+          lastDiffSummary: "Sözün ritmi şablonu açıldı.",
           scenes: [
             {
               id: "rhythm-1",
               template: "type-reveal",
+              transition: "fade",
               durationFrames: 90,
               props: {
                 title: "Hər kadrda dəqiq ritm",
@@ -566,99 +700,309 @@
         })
       },
       "menu-promo": {
-        name: "Menyu Təklifi",
+        name: "3. Menyu Təklifi",
         tag: "Promo Reel · 5s",
         build: () => ({
-          schemaVersion: 1,
+          schemaVersion: 2,
           id: "menu-promo-reel",
           revision: 1,
           fps: 30,
           format: "9:16",
           ...FORMAT_DIMS["9:16"],
           seed: 77,
-          theme: {
-            background: "#1b120e",
-            foreground: "#fff8f2",
-            accent: "#ff8a3d"
-          },
+          theme: { background: "#1b120e", foreground: "#fff8f2", accent: "#ff8a3d" },
           activeSceneIndex: 0,
           lockedProps: [],
+          lastDiffSummary: "Menyu təklifi şablonu açıldı.",
           scenes: [
             {
               id: "promo-1",
               template: "promo-offer",
+              transition: "fade",
               durationFrames: 150,
               props: {
                 product: "Şaurma + Kartof Fri",
                 price: "6 ₼",
                 cta: "İndi sifariş et · Çatdırılma aktivdir",
-                tag: "XÜSUSİ TƏKLİF"
+                tag: "XÜSUSİ TƏKLİF",
+                imageData: ""
+              }
+            }
+          ]
+        })
+      },
+      "match-card": {
+        name: "4. Matç Kartı",
+        tag: "İdman Promosu · 4s",
+        build: () => ({
+          schemaVersion: 2,
+          id: "match-card-promo",
+          revision: 1,
+          fps: 30,
+          format: "1:1",
+          ...FORMAT_DIMS["1:1"],
+          seed: 202,
+          theme: { background: "#0d1624", foreground: "#f4f8ff", accent: "#38e8c6" },
+          activeSceneIndex: 0,
+          lockedProps: [],
+          lastDiffSummary: "Matç kartı şablonu açıldı.",
+          scenes: [
+            {
+              id: "match-1",
+              template: "match-card",
+              transition: "fade",
+              durationFrames: 120,
+              props: {
+                league: "SÜPER LİQ · HƏFTƏNİN MATÇI",
+                homeTeam: "Galatasaray",
+                awayTeam: "Fenerbahçe",
+                kickoff: "21:00 BAKI VAXTI",
+                dateText: "BU GÜN · CANLI ANALİZ"
+              }
+            }
+          ]
+        })
+      },
+      "voice-translate": {
+        name: "5. Səs Tərcüməsi",
+        tag: "Explainer · 6s",
+        build: () => ({
+          schemaVersion: 2,
+          id: "voice-translate-explainer",
+          revision: 1,
+          fps: 30,
+          format: "16:9",
+          ...FORMAT_DIMS["16:9"],
+          seed: 55,
+          theme: { background: "#0b1824", foreground: "#f2f8fc", accent: "#5aa9ff" },
+          activeSceneIndex: 0,
+          lockedProps: [],
+          lastDiffSummary: "Səs tərcüməsi izah səhnəsi açıldı.",
+          scenes: [
+            {
+              id: "translate-1",
+              template: "voice-flow",
+              transition: "fade",
+              durationFrames: 180,
+              props: {
+                sourceLang: "AZƏRBAYCANCA",
+                sourceText: "Bir çay istəyirəm",
+                targetLang: "ENGLISH",
+                targetText: "I'd like a tea."
               }
             }
           ]
         })
       },
       "pos-receipt": {
-        name: "Kassa POS Çeki",
-        tag: "UI / POS Animasiya",
+        name: "6. Kassa POS Çeki",
+        tag: "UI Animasiya · 5s",
         build: () => ({
-          schemaVersion: 1,
+          schemaVersion: 2,
           id: "pos-receipt-scene",
           revision: 1,
           fps: 30,
           format: "1:1",
           ...FORMAT_DIMS["1:1"],
           seed: 303,
-          theme: {
-            background: "#0d1f1b",
-            foreground: "#eefaf6",
-            accent: "#ffd166"
-          },
+          theme: { background: "#0d1f1b", foreground: "#eefaf6", accent: "#ffd166" },
           activeSceneIndex: 0,
           lockedProps: [],
+          lastDiffSummary: "Kassa POS çeki şablonu açıldı.",
           scenes: [
             {
               id: "pos-1",
               template: "pos-check",
+              transition: "fade",
               durationFrames: 150,
               props: {
                 venue: "HÜSEYİNİ POS · MASA #04",
                 item1: "2× Espresso & Şirniyyat",
                 item2: "1× Xüsusi Qarışıq",
                 total: "24.50 ₼",
-                status: "ÖDƏNİŞ TƏSDİQLƏNDİ"
+                status: "ÖDƏNİŞ TƏSDİQLƏNDİ",
+                logoData: ""
+              }
+            }
+          ]
+        })
+      },
+      "stat-compare": {
+        name: "7. Statistik Müqayisə",
+        tag: "Məlumat · 5s",
+        build: () => ({
+          schemaVersion: 2,
+          id: "stat-comparison",
+          revision: 1,
+          fps: 30,
+          format: "16:9",
+          ...FORMAT_DIMS["16:9"],
+          seed: 404,
+          theme: { background: "#101522", foreground: "#f5f8ff", accent: "#38e8c6" },
+          activeSceneIndex: 0,
+          lockedProps: [],
+          lastDiffSummary: "Statistik müqayisə şablonu açıldı.",
+          scenes: [
+            {
+              id: "stats-1",
+              template: "stat-bars",
+              transition: "fade",
+              durationFrames: 150,
+              props: {
+                title: "MATÇ STATİSTİKASI",
+                metricLabel: "Zərbələr",
+                leftName: "Ev Sahibi",
+                leftVal: 16,
+                rightName: "Qonaq",
+                rightVal: 11
+              }
+            }
+          ]
+        })
+      },
+      "orbit-3d": {
+        name: "8. Orbitdə Məhsul",
+        tag: "3D Perspektiv · 6s",
+        build: () => ({
+          schemaVersion: 2,
+          id: "orbit-product-3d",
+          revision: 1,
+          fps: 30,
+          format: "1:1",
+          ...FORMAT_DIMS["1:1"],
+          seed: 606,
+          theme: { background: "#0c101b", foreground: "#ffffff", accent: "#7c6cff" },
+          activeSceneIndex: 0,
+          lockedProps: [],
+          lastDiffSummary: "Orbitdə məhsul 3D səhnəsi açıldı.",
+          scenes: [
+            {
+              id: "orbit-1",
+              template: "orbit-3d",
+              transition: "fade",
+              durationFrames: 180,
+              props: {
+                productName: "HYPER CORE",
+                tagline: "360° Perspektiv & İşıq",
+                rings: 3
               }
             }
           ]
         })
       },
       "star-logo": {
-        name: "Ulduzlardan Loqo",
-        tag: "Seed Partikullar",
+        name: "9. Ulduzlardan Loqo",
+        tag: "Seed Partikullar · 4s",
         build: () => ({
-          schemaVersion: 1,
+          schemaVersion: 2,
           id: "star-logo-particles",
           revision: 1,
           fps: 30,
           format: "16:9",
           ...FORMAT_DIMS["16:9"],
           seed: 999,
-          theme: {
-            background: "#090d16",
-            foreground: "#f4f8ff",
-            accent: "#5aa9ff"
-          },
+          theme: { background: "#090d16", foreground: "#f4f8ff", accent: "#5aa9ff" },
           activeSceneIndex: 0,
           lockedProps: [],
+          lastDiffSummary: "Ulduzlardan loqo səhnəsi açıldı.",
           scenes: [
             {
               id: "stars-1",
               template: "particle-burst",
+              transition: "fade",
               durationFrames: 120,
               props: {
                 label: "GÜSEYNİ LAB",
                 sublabel: "Seed əsaslı hissəcik kompozisiyası",
-                particleCount: 90
+                particleCount: 95
+              }
+            }
+          ]
+        })
+      },
+      "aurora-loop": {
+        name: "10. Şimal İşığı",
+        tag: "Atmosferik Loop · 8s",
+        build: () => ({
+          schemaVersion: 2,
+          id: "aurora-loop-scene",
+          revision: 1,
+          fps: 30,
+          format: "9:16",
+          ...FORMAT_DIMS["9:16"],
+          seed: 707,
+          theme: { background: "#07131a", foreground: "#effcf9", accent: "#38e8c6" },
+          activeSceneIndex: 0,
+          lockedProps: [],
+          lastDiffSummary: "Şimal işığı dövrü açıldı.",
+          scenes: [
+            {
+              id: "aurora-1",
+              template: "aurora-wave",
+              transition: "fade",
+              durationFrames: 240,
+              props: {
+                title: "Davamlı Axın",
+                subtitle: "Kəsintisiz atmosferik fon dövrü",
+                waves: 4
+              }
+            }
+          ]
+        })
+      },
+      "order-to-receipt": {
+        name: "11. Sifarişdən Çekə",
+        tag: "Multi-Scene · 10s",
+        build: () => ({
+          schemaVersion: 2,
+          id: "order-to-receipt-flow",
+          revision: 1,
+          fps: 30,
+          format: "9:16",
+          ...FORMAT_DIMS["9:16"],
+          seed: 808,
+          theme: { background: "#0d1f1b", foreground: "#f3fbf8", accent: "#38e8c6" },
+          activeSceneIndex: 0,
+          lockedProps: [],
+          lastDiffSummary: "Sifarişdən çekə hekayəsi açıldı.",
+          scenes: [
+            {
+              id: "table-step",
+              template: "type-reveal",
+              transition: "fade",
+              durationFrames: 75,
+              props: {
+                title: "Masa #07 seçildi",
+                accentWord: "#07",
+                subtitle: "Zal / Kabinet sifariş axını başladı",
+                enterFrames: 10,
+                exitFrames: 10
+              }
+            },
+            {
+              id: "receipt-step",
+              template: "pos-check",
+              transition: "slide",
+              durationFrames: 150,
+              props: {
+                venue: "MASA #07 · HESAB & ÇEK",
+                item1: "2× Şaurma + Fri",
+                item2: "1× Limonad",
+                total: "18.00 ₼",
+                status: "ÇEK HAZIRDIR",
+                logoData: ""
+              }
+            },
+            {
+              id: "done-step",
+              template: "cta-card",
+              transition: "fade",
+              durationFrames: 75,
+              props: {
+                brand: "HÜSEYİNİ POS",
+                title: "Yeni sifariş aç",
+                badge: "TAMAMLANDI",
+                enterFrames: 10
               }
             }
           ]
@@ -666,40 +1010,106 @@
       }
     };
 
+    function loadInitialProject() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed.scenes) && parsed.scenes.length) {
+            return parsed;
+          }
+        }
+      } catch (_) {}
+      return TEMPLATES["govoice-pack"].build();
+    }
+
     let currentMode = "A";
-    let project = TEMPLATES["govoice-pack"].build();
+    let project = loadInitialProject();
     let undoStack = [];
     let redoStack = [];
     let currentFrame = 0;
     let isPlaying = false;
     let loopEnabled = true;
+    let soundEnabled = true;
     let previewSpeed = 1;
     let lastRafTime = null;
     let frameAccumulator = 0;
+    let lastPlayedSceneIndex = -1;
+    let sceneActionIndex = 0;
 
     let mediaRecorder = null;
     let recordedChunks = [];
     let isRecording = false;
 
+    const imageCache = {};
     const canvas = document.getElementById("previewCanvas");
     const ctx = canvas.getContext("2d");
 
+    function getCachedImage(dataUrl) {
+      if (!dataUrl) return null;
+      if (!imageCache[dataUrl]) {
+        const img = new Image();
+        img.src = dataUrl;
+        img.onload = () => renderFrame();
+        imageCache[dataUrl] = img;
+      }
+      return imageCache[dataUrl].complete ? imageCache[dataUrl] : null;
+    }
+
+    function playTone(freq = 520, duration = 0.08) {
+      if (!soundEnabled || isRecording) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const actx = new AudioCtx();
+        const osc = actx.createOscillator();
+        const gain = actx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.04, actx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(actx.destination);
+        osc.start();
+        osc.stop(actx.currentTime + duration);
+        setTimeout(() => actx.close().catch(() => {}), (duration + 0.05) * 1000);
+      } catch (_) {}
+    }
+
     function clone(obj) {
       return JSON.parse(JSON.stringify(obj));
+    }
+
+    function persistAutoSave() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(project));
+      } catch (_) {}
+    }
+
+    function resetAutoSave() {
+      localStorage.removeItem(STORAGE_KEY);
+      undoStack = [];
+      redoStack = [];
+      project = TEMPLATES["govoice-pack"].build();
+      currentFrame = 0;
+      haptic("medium");
+      syncAllUI("Avto-yaddaş sıfırlandı və GoVoice başlanğıc layihəsi açıldı.", "ok");
     }
 
     function totalFrames() {
       return project.scenes.reduce((sum, s) => sum + Math.max(1, Number(s.durationFrames) || 30), 0);
     }
 
-    function commitChange(mutatorFn, statusText = "Dəyişiklik tətbiq olundu.") {
+    function commitChange(mutatorFn, statusText = "Dəyişiklik tətbiq olundu.", diffText = "") {
       undoStack.push(clone(project));
-      if (undoStack.length > 40) undoStack.shift();
+      if (undoStack.length > 50) undoStack.shift();
       redoStack = [];
       mutatorFn(project);
       project.revision = (project.revision || 1) + 1;
+      if (diffText) project.lastDiffSummary = diffText;
       const maxF = Math.max(0, totalFrames() - 1);
       if (currentFrame > maxF) currentFrame = maxF;
+      persistAutoSave();
       syncAllUI(statusText, "ok");
     }
 
@@ -709,6 +1119,8 @@
       project = undoStack.pop();
       const maxF = Math.max(0, totalFrames() - 1);
       if (currentFrame > maxF) currentFrame = maxF;
+      haptic("light");
+      persistAutoSave();
       syncAllUI("Əvvəlki vəziyyət bərpa olundu (Undo).", "ok");
     }
 
@@ -718,11 +1130,14 @@
       project = redoStack.pop();
       const maxF = Math.max(0, totalFrames() - 1);
       if (currentFrame > maxF) currentFrame = maxF;
+      haptic("light");
+      persistAutoSave();
       syncAllUI("Dəyişiklik yenidən tətbiq olundu (Redo).", "ok");
     }
 
     function setMode(mode) {
       currentMode = mode;
+      haptic("light");
       document.querySelectorAll(".mode-btn").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.mode === mode);
       });
@@ -738,11 +1153,12 @@
 
     function selectTemplate(key) {
       if (!TEMPLATES[key]) return;
+      haptic("medium");
       commitChange((p) => {
         const fresh = TEMPLATES[key].build();
         Object.assign(p, fresh);
         currentFrame = 0;
-      }, `"${TEMPLATES[key].name}" şablonu yükləndi.`);
+      }, `"${TEMPLATES[key].name}" yükləndi.`, `Şablon dəyişdirildi: ${TEMPLATES[key].name}`);
       renderCatalog();
     }
 
@@ -752,7 +1168,7 @@
         p.format = fmt;
         p.width = dim.width;
         p.height = dim.height;
-      }, `Format ${fmt} (${dim.width}×${dim.height}) olaraq dəyişdirildi.`);
+      }, `Format ${fmt} (${dim.width}×${dim.height}) edildi.`, `Format -> ${fmt}`);
     }
 
     function togglePlay() {
@@ -760,11 +1176,18 @@
       document.getElementById("playBtn").textContent = isPlaying ? "⏸ Dayandır" : "▶ Oynat";
       lastRafTime = performance.now();
       frameAccumulator = 0;
+      lastPlayedSceneIndex = -1;
+      haptic("light");
     }
 
     function toggleLoop() {
       loopEnabled = !loopEnabled;
       document.getElementById("loopBtn").textContent = `🔁 Loop: ${loopEnabled ? "Açıq" : "Bağlı"}`;
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById("soundBtn").textContent = `🔊 Səs: ${soundEnabled ? "Açıq" : "Səssiz"}`;
     }
 
     function stepFrame(delta) {
@@ -806,6 +1229,10 @@
       return 1 - Math.pow(1 - t, 3);
     }
 
+    function easeInOutQuad(t) {
+      return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    }
+
     function clamp01(v) {
       return Math.max(0, Math.min(1, v));
     }
@@ -835,15 +1262,15 @@
     function drawBackground(c, w, h, theme) {
       const grad = c.createLinearGradient(0, 0, w, h);
       grad.addColorStop(0, theme.background || "#0f2226");
-      grad.addColorStop(1, "#070c10");
+      grad.addColorStop(1, "#060a0e");
       c.fillStyle = grad;
       c.fillRect(0, 0, w, h);
 
       c.save();
-      c.globalAlpha = 0.08;
+      c.globalAlpha = 0.07;
       c.strokeStyle = theme.accent || "#38e8c6";
       c.lineWidth = 1;
-      const step = Math.round(Math.min(w, h) / 10);
+      const step = Math.max(36, Math.round(Math.min(w, h) / 10));
       for (let x = 0; x <= w; x += step) {
         c.beginPath();
         c.moveTo(x, 0);
@@ -871,6 +1298,9 @@
       const maxW = w - pad * 2;
 
       c.save();
+      if (scene.transition === "slide") {
+        c.translate((1 - enterT) * w * 0.25, 0);
+      }
       c.globalAlpha = alpha;
 
       if (scene.template === "type-reveal") {
@@ -884,11 +1314,9 @@
         const lineHeight = titleSize * 1.24;
         const startY = h * 0.42 - ((lines.length - 1) * lineHeight) / 2;
 
-        c.textAlign = "center";
         c.textBaseline = "middle";
-
         lines.forEach((line, idx) => {
-          const y = startY + idx * lineHeight + (1 - enterT) * 26;
+          const y = startY + idx * lineHeight + (1 - enterT) * 24;
           if (accentWord && line.includes(accentWord)) {
             const parts = line.split(accentWord);
             const fullW = c.measureText(line).width;
@@ -919,8 +1347,7 @@
         c.fillRect(w / 2 - barW / 2, startY + lines.length * lineHeight + 12, barW, 4);
 
         if (subtitle) {
-          const subSize = Math.round(Math.min(w, h) * 0.032);
-          c.font = `500 ${subSize}px sans-serif`;
+          c.font = `600 ${Math.round(Math.min(w, h) * 0.032)}px sans-serif`;
           c.fillStyle = "#b7c8d6";
           c.textAlign = "center";
           c.fillText(subtitle, w / 2, startY + lines.length * lineHeight + 42);
@@ -963,7 +1390,7 @@
         c.fillText(p.title || "İndi aç", w / 2, btnY + btnH / 2 + 2);
       } else if (scene.template === "promo-offer") {
         const cardW = Math.min(maxW, 580);
-        const cardH = Math.round(h * 0.56);
+        const cardH = Math.round(h * 0.62);
         const x = (w - cardW) / 2;
         const y = (h - cardH) / 2;
 
@@ -977,55 +1404,146 @@
 
         c.textAlign = "center";
         c.fillStyle = theme.accent;
-        c.font = `700 ${Math.round(cardH * 0.05)}px sans-serif`;
-        c.fillText(p.tag || "TƏKLİF", w / 2, y + cardH * 0.16);
+        c.font = `700 ${Math.round(cardH * 0.045)}px sans-serif`;
+        c.fillText(p.tag || "TƏKLİF", w / 2, y + cardH * 0.12);
+
+        const img = getCachedImage(p.imageData);
+        if (img) {
+          const ih = Math.round(cardH * 0.26);
+          const iw = Math.min(cardW - 60, ih * 1.45);
+          c.save();
+          c.beginPath();
+          c.roundRect(w / 2 - iw / 2, y + cardH * 0.16, iw, ih, 16);
+          c.clip();
+          c.drawImage(img, w / 2 - iw / 2, y + cardH * 0.16, iw, ih);
+          c.restore();
+        }
 
         c.fillStyle = theme.foreground;
-        c.font = `800 ${Math.round(cardH * 0.095)}px sans-serif`;
-        const pLines = wrapText(c, p.product || "Məhsul", cardW - 40);
-        pLines.forEach((ln, i) => {
-          c.fillText(ln, w / 2, y + cardH * 0.34 + i * (cardH * 0.11));
-        });
+        c.font = `800 ${Math.round(cardH * 0.082)}px sans-serif`;
+        c.fillText(p.product || "Məhsul", w / 2, y + cardH * (img ? 0.51 : 0.34));
 
-        const pricePop = easeOutCubic(clamp01((localFrame - 15) / 20));
-        c.save();
-        c.translate(w / 2, y + cardH * 0.63);
-        c.scale(0.8 + 0.2 * pricePop, 0.8 + 0.2 * pricePop);
+        const pricePop = easeOutCubic(clamp01((localFrame - 12) / 18));
         c.fillStyle = theme.accent;
-        c.font = `900 ${Math.round(cardH * 0.16)}px sans-serif`;
-        c.fillText(p.price || "6 ₼", 0, 0);
-        c.restore();
+        c.font = `900 ${Math.round(cardH * 0.14 * (0.85 + 0.15 * pricePop))}px sans-serif`;
+        c.fillText(p.price || "6 ₼", w / 2, y + cardH * 0.68);
 
         c.fillStyle = "#cfdbe6";
-        c.font = `600 ${Math.round(cardH * 0.045)}px sans-serif`;
-        c.fillText(p.cta || "Sifariş ver", w / 2, y + cardH * 0.84);
+        c.font = `600 ${Math.round(cardH * 0.042)}px sans-serif`;
+        c.fillText(p.cta || "Sifariş ver", w / 2, y + cardH * 0.86);
+      } else if (scene.template === "match-card") {
+        const boxW = Math.min(maxW, 580);
+        const boxH = Math.round(h * 0.54);
+        const x = (w - boxW) / 2;
+        const y = (h - boxH) / 2;
+
+        c.fillStyle = "rgba(255,255,255,0.04)";
+        c.strokeStyle = theme.accent;
+        c.lineWidth = 1.5;
+        c.beginPath();
+        c.roundRect(x, y, boxW, boxH, 24);
+        c.fill();
+        c.stroke();
+
+        c.textAlign = "center";
+        c.fillStyle = theme.accent;
+        c.font = `700 ${Math.round(boxH * 0.055)}px sans-serif`;
+        c.fillText(p.league || "MATÇ", w / 2, y + boxH * 0.15);
+
+        const colW = boxW * 0.36;
+        const leftX = x + boxW * 0.24 - (1 - enterT) * 35;
+        const rightX = x + boxW * 0.76 + (1 - enterT) * 35;
+        const midY = y + boxH * 0.48;
+
+        c.fillStyle = theme.foreground;
+        c.font = `800 ${Math.round(boxH * 0.08)}px sans-serif`;
+        wrapText(c, p.homeTeam || "Komanda A", colW).forEach((ln, i) => {
+          c.fillText(ln, leftX, midY + i * (boxH * 0.09));
+        });
+        wrapText(c, p.awayTeam || "Komanda B", colW).forEach((ln, i) => {
+          c.fillText(ln, rightX, midY + i * (boxH * 0.09));
+        });
+
+        c.fillStyle = theme.accent;
+        c.font = `900 ${Math.round(boxH * 0.075)}px sans-serif`;
+        c.fillText("VS", w / 2, midY + 8);
+
+        c.fillStyle = "#d5e3ef";
+        c.font = `700 ${Math.round(boxH * 0.06)}px sans-serif`;
+        c.fillText(p.kickoff || "21:00", w / 2, y + boxH * 0.76);
+
+        c.fillStyle = "#93a6b5";
+        c.font = `600 ${Math.round(boxH * 0.045)}px sans-serif`;
+        c.fillText(p.dateText || "", w / 2, y + boxH * 0.87);
+      } else if (scene.template === "voice-flow") {
+        const boxW = Math.min(maxW, 760);
+        const boxH = Math.round(h * 0.58);
+        const x = (w - boxW) / 2;
+        const y = (h - boxH) / 2;
+        const prog = clamp01(localFrame / Math.max(1, duration * 0.75));
+
+        c.textAlign = "center";
+        c.fillStyle = theme.accent;
+        c.font = `800 ${Math.round(boxH * 0.07)}px sans-serif`;
+        c.fillText(`${p.sourceLang || "AZ"}  ➔  ${p.targetLang || "EN"}`, w / 2, y + boxH * 0.14);
+
+        // Dalğa xətti
+        c.strokeStyle = theme.accent;
+        c.lineWidth = 3;
+        c.beginPath();
+        const waveY = y + boxH * 0.34;
+        for (let i = 0; i <= 40; i++) {
+          const t = i / 40;
+          const wx = x + 40 + t * (boxW - 80);
+          const amp = Math.sin(localFrame * 0.25 + i * 0.7) * (boxH * 0.09) * (prog > 0.15 ? 1 : 0.3);
+          if (i === 0) c.moveTo(wx, waveY + amp);
+          else c.lineTo(wx, waveY + amp);
+        }
+        c.stroke();
+
+        c.fillStyle = theme.foreground;
+        c.font = `700 ${Math.round(boxH * 0.08)}px sans-serif`;
+        c.fillText(`“${p.sourceText || ""}”`, w / 2, y + boxH * 0.6);
+
+        if (prog > 0.45) {
+          c.fillStyle = theme.accent;
+          c.font = `800 ${Math.round(boxH * 0.085)}px sans-serif`;
+          c.fillText(`“${p.targetText || ""}”`, w / 2, y + boxH * 0.78);
+        }
       } else if (scene.template === "pos-check") {
         const rW = Math.min(maxW, 520);
-        const rH = Math.round(h * 0.62);
+        const rH = Math.round(h * 0.66);
         const x = (w - rW) / 2;
-        const y = (h - rH) / 2 + (1 - enterT) * 30;
+        const y = (h - rH) / 2 + (1 - enterT) * 28;
 
         c.fillStyle = "#f7faf9";
         c.beginPath();
         c.roundRect(x, y, rW, rH, 18);
         c.fill();
 
+        const logo = getCachedImage(p.logoData);
+        let titleX = x + 28;
+        if (logo) {
+          c.drawImage(logo, x + 28, y + 24, 42, 42);
+          titleX = x + 80;
+        }
+
         c.fillStyle = "#0d1f1b";
         c.textAlign = "left";
-        c.font = `800 ${Math.round(rH * 0.052)}px sans-serif`;
-        c.fillText(p.venue || "POS ÇEKİ", x + 28, y + 52);
+        c.font = `800 ${Math.round(rH * 0.05)}px sans-serif`;
+        c.fillText(p.venue || "POS ÇEKİ", titleX, y + 52);
 
         c.strokeStyle = "#cbd5e1";
         c.setLineDash([6, 6]);
         c.beginPath();
-        c.moveTo(x + 28, y + 76);
-        c.lineTo(x + rW - 28, y + 76);
+        c.moveTo(x + 28, y + 78);
+        c.lineTo(x + rW - 28, y + 78);
         c.stroke();
         c.setLineDash([]);
 
         c.font = `600 ${Math.round(rH * 0.048)}px sans-serif`;
-        if (localFrame > 12) c.fillText(p.item1 || "Məhsul 1", x + 28, y + 125);
-        if (localFrame > 24) c.fillText(p.item2 || "Məhsul 2", x + 28, y + 175);
+        if (localFrame > 10) c.fillText(p.item1 || "Məhsul 1", x + 28, y + 128);
+        if (localFrame > 22) c.fillText(p.item2 || "Məhsul 2", x + 28, y + 178);
 
         c.font = `900 ${Math.round(rH * 0.075)}px sans-serif`;
         c.fillStyle = "#0b5d4b";
@@ -1040,21 +1558,89 @@
         c.textAlign = "center";
         c.font = `800 ${Math.round(rH * 0.042)}px sans-serif`;
         c.fillText(p.status || "TƏSDİQLƏNDİ", w / 2, y + rH - 42);
+      } else if (scene.template === "stat-bars") {
+        const boxW = Math.min(maxW, 740);
+        const boxH = Math.round(h * 0.56);
+        const x = (w - boxW) / 2;
+        const y = (h - boxH) / 2;
+        const pAnim = easeOutCubic(clamp01(localFrame / 36));
+        const leftV = Math.round((Number(p.leftVal) || 0) * pAnim);
+        const rightV = Math.round((Number(p.rightVal) || 0) * pAnim);
+        const maxVal = Math.max(1, Number(p.leftVal) || 1, Number(p.rightVal) || 1);
+
+        c.textAlign = "center";
+        c.fillStyle = theme.accent;
+        c.font = `800 ${Math.round(boxH * 0.065)}px sans-serif`;
+        c.fillText(p.title || "STATİSTİKA", w / 2, y + boxH * 0.14);
+
+        c.fillStyle = theme.foreground;
+        c.font = `700 ${Math.round(boxH * 0.08)}px sans-serif`;
+        c.fillText(p.metricLabel || "Göstərici", w / 2, y + boxH * 0.3);
+
+        const barMaxW = boxW * 0.34;
+        const barH = Math.round(boxH * 0.12);
+        const barY = y + boxH * 0.45;
+
+        // Sol bar
+        c.fillStyle = theme.accent;
+        c.fillRect(w / 2 - 16 - barMaxW * (leftV / maxVal), barY, barMaxW * (leftV / maxVal), barH);
+
+        // Sağ bar
+        c.fillStyle = theme.accent2 || "#5aa9ff";
+        c.fillRect(w / 2 + 16, barY, barMaxW * (rightV / maxVal), barH);
+
+        c.fillStyle = theme.foreground;
+        c.font = `800 ${Math.round(boxH * 0.085)}px sans-serif`;
+        c.fillText(`${p.leftName}: ${leftV}`, w / 2 - barMaxW * 0.5 - 16, barY + barH + 34);
+        c.fillText(`${p.rightName}: ${rightV}`, w / 2 + barMaxW * 0.5 + 16, barY + barH + 34);
+      } else if (scene.template === "orbit-3d") {
+        const cx = w / 2;
+        const cy = h / 2;
+        const baseR = Math.min(w, h) * 0.24;
+        const angle = (localFrame / Math.max(1, duration)) * Math.PI * 2;
+        const rings = Math.max(1, Math.min(6, Number(p.rings) || 3));
+
+        for (let r = 0; r < rings; r++) {
+          c.save();
+          c.translate(cx, cy);
+          c.rotate(angle * (r % 2 === 0 ? 1 : -0.7) + r * 0.4);
+          c.strokeStyle = r === 0 ? theme.accent : "rgba(255,255,255,0.22)";
+          c.lineWidth = r === 0 ? 3 : 1.5;
+          c.beginPath();
+          c.ellipse(0, 0, baseR * (1 + r * 0.16), baseR * (0.42 + r * 0.12), 0, 0, Math.PI * 2);
+          c.stroke();
+          c.restore();
+        }
+
+        const orbX = cx + Math.cos(angle) * baseR;
+        const orbY = cy + Math.sin(angle) * (baseR * 0.42);
+        c.fillStyle = theme.accent;
+        c.beginPath();
+        c.arc(orbX, orbY, 10, 0, Math.PI * 2);
+        c.fill();
+
+        c.textAlign = "center";
+        c.fillStyle = theme.foreground;
+        c.font = `900 ${Math.round(Math.min(w, h) * 0.068)}px sans-serif`;
+        c.fillText(p.productName || "3D CORE", cx, cy - 6);
+
+        c.fillStyle = "#c8d6e5";
+        c.font = `600 ${Math.round(Math.min(w, h) * 0.032)}px sans-serif`;
+        c.fillText(p.tagline || "", cx, cy + Math.round(Math.min(w, h) * 0.048));
       } else if (scene.template === "particle-burst") {
-        const count = Math.max(20, Math.min(180, Number(p.particleCount) || 90));
+        const count = Math.max(20, Math.min(180, Number(p.particleCount) || 95));
         const progress = easeOutCubic(clamp01(localFrame / Math.min(45, duration * 0.6)));
         for (let i = 0; i < count; i++) {
           const r1 = seededRandom(seed + i * 3 + 1);
           const r2 = seededRandom(seed + i * 3 + 2);
           const r3 = seededRandom(seed + i * 3 + 3);
-          const angle = r1 * Math.PI * 2;
+          const a = r1 * Math.PI * 2;
           const dist = (0.18 + r2 * 0.34) * Math.min(w, h) * (1 - progress);
-          const px = w / 2 + Math.cos(angle) * dist + Math.sin(localFrame * 0.06 + r3 * 10) * 6;
-          const py = h / 2 + Math.sin(angle) * dist + Math.cos(localFrame * 0.05 + r3 * 10) * 6;
-          const rad = 2 + r3 * 4;
+          const px = w / 2 + Math.cos(a) * dist + Math.sin(localFrame * 0.06 + r3 * 10) * 6;
+          const py = h / 2 + Math.sin(a) * dist + Math.cos(localFrame * 0.05 + r3 * 10) * 6;
           c.fillStyle = i % 3 === 0 ? theme.accent : theme.foreground;
           c.beginPath();
-          c.arc(px, py, rad, 0, Math.PI * 2);
+          c.arc(px, py, 2 + r3 * 4, 0, Math.PI * 2);
           c.fill();
         }
 
@@ -1066,6 +1652,35 @@
         c.fillStyle = theme.accent;
         c.font = `600 ${Math.round(Math.min(w, h) * 0.035)}px sans-serif`;
         c.fillText(p.sublabel || "", w / 2, h / 2 + Math.round(Math.min(w, h) * 0.055));
+      } else if (scene.template === "aurora-wave") {
+        const waves = Math.max(2, Math.min(7, Number(p.waves) || 4));
+        const phase = (localFrame / Math.max(1, duration)) * Math.PI * 2;
+
+        for (let k = 0; k < waves; k++) {
+          c.save();
+          c.strokeStyle = k % 2 === 0 ? theme.accent : theme.accent2 || "#5aa9ff";
+          c.globalAlpha = 0.25 + (k / waves) * 0.35;
+          c.lineWidth = Math.max(12, Math.round(h * 0.035));
+          c.beginPath();
+          const baseY = h * (0.28 + k * 0.11);
+          for (let x = 0; x <= w; x += 24) {
+            const nx = x / w;
+            const wy = baseY + Math.sin(nx * Math.PI * 2 + phase + k) * (h * 0.045);
+            if (x === 0) c.moveTo(x, wy);
+            else c.lineTo(x, wy);
+          }
+          c.stroke();
+          c.restore();
+        }
+
+        c.textAlign = "center";
+        c.fillStyle = theme.foreground;
+        c.font = `800 ${Math.round(Math.min(w, h) * 0.072)}px sans-serif`;
+        c.fillText(p.title || "Şimal İşığı", w / 2, h * 0.48);
+
+        c.fillStyle = "#d3e6f2";
+        c.font = `600 ${Math.round(Math.min(w, h) * 0.033)}px sans-serif`;
+        c.fillText(p.subtitle || "", w / 2, h * 0.55);
       }
 
       c.restore();
@@ -1085,6 +1700,12 @@
 
       const { scene, sceneIndex, localFrame, duration } = getSceneAtFrame(currentFrame);
       project.activeSceneIndex = sceneIndex;
+
+      if (isPlaying && sceneIndex !== lastPlayedSceneIndex) {
+        lastPlayedSceneIndex = sceneIndex;
+        if (scene.template === "pos-check") playTone(740, 0.11);
+        else playTone(480, 0.06);
+      }
 
       ctx.save();
       ctx.scale(previewW / targetW, previewH / targetH);
@@ -1120,6 +1741,7 @@
           if (next >= total) {
             if (loopEnabled) {
               next = next % total;
+              lastPlayedSceneIndex = -1;
             } else {
               next = total - 1;
               isPlaying = false;
@@ -1137,8 +1759,9 @@
       const strip = document.getElementById("catalogStrip");
       strip.innerHTML = "";
       Object.entries(TEMPLATES).forEach(([key, tpl]) => {
+        const built = tpl.build();
         const btn = document.createElement("button");
-        btn.className = `tpl-chip ${project.id === tpl.build().id ? "active" : ""}`;
+        btn.className = `tpl-chip ${project.id === built.id ? "active" : ""}`;
         btn.onclick = () => selectTemplate(key);
         btn.innerHTML = `<div class="tpl-name">${tpl.name}</div><div class="tpl-tag">${tpl.tag}</div>`;
         strip.appendChild(btn);
@@ -1150,6 +1773,7 @@
     }
 
     function togglePropLock(key) {
+      haptic("medium");
       commitChange((p) => {
         p.lockedProps = p.lockedProps || [];
         if (p.lockedProps.includes(key)) {
@@ -1162,6 +1786,7 @@
 
     function updateSceneProp(key, value) {
       if (currentMode === "C" && isPropLocked(key)) {
+        haptic("rigid");
         setStatus(`"${key}" qatı kilidlidir. Əvvəl kilidi açın.`, "err");
         return;
       }
@@ -1170,19 +1795,120 @@
         if (!sc) return;
         sc.props = sc.props || {};
         sc.props[key] = value;
-      }, `"${key}" yeniləndi.`);
+      }, `"${key}" yeniləndi.`, `${key} -> ${value}`);
+    }
+
+    function updateSceneField(field, value) {
+      if (currentMode === "C" && isPropLocked(field)) {
+        haptic("rigid");
+        setStatus(`"${field}" kilidlidir.`, "err");
+        return;
+      }
+      commitChange((p) => {
+        const sc = p.scenes[p.activeSceneIndex || 0];
+        if (!sc) return;
+        sc[field] = value;
+      }, `Səhnə parametri (${field}) yeniləndi.`, `${field} -> ${value}`);
     }
 
     function updateThemeProp(key, value) {
       const lockKey = `theme.${key}`;
       if (currentMode === "C" && isPropLocked(lockKey)) {
+        haptic("rigid");
         setStatus(`"${lockKey}" kilidlidir.`, "err");
         return;
       }
       commitChange((p) => {
         p.theme = p.theme || {};
         p.theme[key] = value;
-      }, `Tema rəngi (${key}) yeniləndi.`);
+      }, `Tema (${key}) yeniləndi.`, `${lockKey} -> ${value}`);
+    }
+
+    function handleImageUpload(propKey, event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      if (currentMode === "C" && isPropLocked(propKey)) {
+        setStatus(`"${propKey}" kilidlidir.`, "err");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = String(reader.result);
+        updateSceneProp(propKey, dataUrl);
+        setStatus(`"${file.name}" şəkil/loqo layihəyə əlavə olundu.`, "ok");
+      };
+      reader.readAsDataURL(file);
+      event.target.value = "";
+    }
+
+    function addNewScene() {
+      commitChange((p) => {
+        const idx = p.scenes.length + 1;
+        p.scenes.push({
+          id: `scene-${idx}`,
+          template: "type-reveal",
+          transition: "fade",
+          durationFrames: 90,
+          props: {
+            title: `Yeni səhnə #${idx}`,
+            accentWord: `#${idx}`,
+            subtitle: "Əlavə edilmiş səhnə bloku",
+            enterFrames: 10,
+            exitFrames: 12
+          }
+        });
+        p.activeSceneIndex = p.scenes.length - 1;
+      }, "Yeni səhnə əlavə olundu.", "+1 yeni səhnə");
+    }
+
+    function duplicateScene(index) {
+      const sc = project.scenes[index];
+      if (!sc) return;
+      commitChange((p) => {
+        const copy = clone(sc);
+        copy.id = `${sc.id}-copy-${p.scenes.length + 1}`;
+        p.scenes.splice(index + 1, 0, copy);
+        p.activeSceneIndex = index + 1;
+      }, `"${sc.id}" səhnəsi dublikat edildi.`, `Dublikat: ${sc.id}`);
+    }
+
+    function moveScene(index, dir) {
+      const target = index + dir;
+      if (target < 0 || target >= project.scenes.length) return;
+      commitChange((p) => {
+        const item = p.scenes.splice(index, 1)[0];
+        p.scenes.splice(target, 0, item);
+        p.activeSceneIndex = target;
+      }, "Səhnə sırası dəyişdirildi.", `Sıra: ${index + 1} -> ${target + 1}`);
+    }
+
+    function deleteScene(index) {
+      if (project.scenes.length <= 1) {
+        setStatus("Ən azı 1 səhnə qalmalıdır.", "err");
+        return;
+      }
+      commitChange((p) => {
+        const removed = p.scenes.splice(index, 1)[0];
+        p.activeSceneIndex = Math.max(0, Math.min(p.scenes.length - 1, index - 1));
+        setStatus(`"${removed.id}" silindi.`, "ok");
+      }, undefined, `Silindi: ${index + 1}`);
+    }
+
+    function openSceneActionModal(index) {
+      sceneActionIndex = index;
+      haptic("medium");
+      const sc = project.scenes[index];
+      document.getElementById("sceneModalTitle").textContent = `Səhnə ${index + 1}: ${sc ? sc.id : ""}`;
+      document.getElementById("sceneActionModal").classList.add("open");
+    }
+
+    function openSkillModal() {
+      haptic("light");
+      document.getElementById("skillModal").classList.add("open");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
     }
 
     function applyCommand(rawText) {
@@ -1193,50 +1919,60 @@
       }
 
       const lower = cmd.toLowerCase();
+      const applied = [];
+      const skipped = [];
+
       commitChange((p) => {
         const sc = p.scenes[p.activeSceneIndex || 0];
-        let matched = false;
 
-        if (!isPropLocked("theme.background")) {
-          if (lower.includes("qara")) { p.theme.background = "#090b0e"; matched = true; }
-          if (lower.includes("zümrüd") || lower.includes("zumrud") || lower.includes("yaşıl")) {
-            p.theme.background = "#0b241e"; matched = true;
-          }
-          if (lower.includes("göy") || lower.includes("mavi")) {
-            p.theme.background = "#0b192c"; matched = true;
-          }
+        if (lower.includes("qara")) {
+          if (currentMode === "C" && isPropLocked("theme.background")) skipped.push("theme.background");
+          else { p.theme.background = "#090b0e"; applied.push("fon -> #090b0e"); }
+        } else if (lower.includes("zümrüd") || lower.includes("zumrud") || lower.includes("yaşıl")) {
+          if (currentMode === "C" && isPropLocked("theme.background")) skipped.push("theme.background");
+          else { p.theme.background = "#0b241e"; applied.push("fon -> zümrüd"); }
+        } else if (lower.includes("göy") || lower.includes("mavi")) {
+          if (currentMode === "C" && isPropLocked("theme.background")) skipped.push("theme.background");
+          else { p.theme.background = "#0b192c"; applied.push("fon -> göy"); }
         }
 
         const secMatch = lower.match(/(\d+(?:[.,]\d+)?)\s*san/);
-        if (secMatch && sc && !isPropLocked("durationFrames")) {
-          const sec = parseFloat(secMatch[1].replace(",", "."));
-          if (sec > 0 && sec <= 60) {
-            sc.durationFrames = Math.round(sec * (p.fps || 30));
-            matched = true;
+        if (secMatch && sc) {
+          if (currentMode === "C" && isPropLocked("durationFrames")) skipped.push("durationFrames");
+          else {
+            const sec = parseFloat(secMatch[1].replace(",", "."));
+            if (sec > 0 && sec <= 60) {
+              sc.durationFrames = Math.round(sec * (p.fps || 30));
+              applied.push(`müddət -> ${sec}s (${sc.durationFrames} kadr)`);
+            }
           }
         }
 
         const priceMatch = cmd.match(/(\d+(?:[.,]\d+)?\s*(?:₼|azn|manat))/i);
-        if (priceMatch && sc && !isPropLocked("price") && sc.props && "price" in sc.props) {
-          sc.props.price = priceMatch[1];
-          matched = true;
+        if (priceMatch && sc && sc.props && "price" in sc.props) {
+          if (currentMode === "C" && isPropLocked("price")) skipped.push("price");
+          else { sc.props.price = priceMatch[1]; applied.push(`price -> ${priceMatch[1]}`); }
         }
 
         const titleMatch = cmd.match(/başlıq[:\s]+["“]?([^"”\n]+)["”]?/i);
-        if (titleMatch && sc && !isPropLocked("title") && sc.props && "title" in sc.props) {
-          sc.props.title = titleMatch[1].trim();
-          matched = true;
+        if (titleMatch && sc && sc.props && "title" in sc.props) {
+          if (currentMode === "C" && isPropLocked("title")) skipped.push("title");
+          else { sc.props.title = titleMatch[1].trim(); applied.push(`title -> ${titleMatch[1].trim()}`); }
         }
 
-        if (!matched && sc && sc.props) {
-          const firstTextKey = Object.keys(sc.props).find(
-            (k) => typeof sc.props[k] === "string" && !isPropLocked(k)
+        if (!applied.length && !skipped.length && sc && sc.props) {
+          const textKey = Object.keys(sc.props).find(
+            (k) => typeof sc.props[k] === "string" && !k.endsWith("Data") && !(currentMode === "C" && isPropLocked(k))
           );
-          if (firstTextKey) {
-            sc.props[firstTextKey] = cmd;
+          if (textKey) {
+            sc.props[textKey] = cmd;
+            applied.push(`${textKey} -> "${cmd}"`);
           }
         }
-      }, `Əmr tətbiq olundu: "${cmd}" (kilidli sahələr qorundu).`);
+      },
+      `Əmr icra olundu. Dəyişən: ${applied.join(", ") || "heç nə"}${skipped.length ? " | Kilidli (qorunan): " + skipped.join(", ") : ""}.`,
+      `Dəyişən: ${applied.join(", ") || "—"} · Kilidli: ${skipped.join(", ") || "yoxdur"}`
+      );
     }
 
     function applyJsonCode() {
@@ -1247,16 +1983,66 @@
         if (!Array.isArray(parsed.scenes) || parsed.scenes.length === 0) {
           throw new Error("Layihədə ən azı 1 səhnə (`scenes`) olmalıdır.");
         }
+
+        const locked = currentMode === "C" ? (project.lockedProps || []) : [];
+        const protectedSnapshot = {};
+        const activeIdx = Math.min(project.activeSceneIndex || 0, parsed.scenes.length - 1);
+        const currentActiveScene = project.scenes[project.activeSceneIndex || 0];
+
+        locked.forEach((k) => {
+          if (k.startsWith("theme.")) {
+            const tk = k.replace("theme.", "");
+            protectedSnapshot[k] = project.theme[tk];
+          } else if (currentActiveScene && currentActiveScene.props && k in currentActiveScene.props) {
+            protectedSnapshot[k] = currentActiveScene.props[k];
+          }
+        });
+
         commitChange((p) => {
           Object.assign(p, parsed);
+          p.activeSceneIndex = activeIdx;
           if (FORMAT_DIMS[p.format]) {
             p.width = FORMAT_DIMS[p.format].width;
             p.height = FORMAT_DIMS[p.format].height;
           }
-        }, "JSON layihə uğurla yeniləndi.");
+          const targetSc = p.scenes[activeIdx];
+          Object.entries(protectedSnapshot).forEach(([k, val]) => {
+            if (k.startsWith("theme.")) {
+              p.theme[k.replace("theme.", "")] = val;
+            } else if (targetSc && targetSc.props) {
+              targetSc.props[k] = val;
+            }
+          });
+        }, "JSON dəyişiklik paketi tətbiq olundu (kilidli sahələr qorundu).", "JSON paket tətbiq edildi");
       } catch (err) {
         setStatus(`JSON xətası: ${err.message}`, "err");
       }
+    }
+
+    function attachPressAndHold(el, index) {
+      let timer = null;
+      let triggered = false;
+      const start = () => {
+        triggered = false;
+        timer = setTimeout(() => {
+          triggered = true;
+          openSceneActionModal(index);
+        }, 480);
+      };
+      const clear = () => {
+        if (timer) clearTimeout(timer);
+      };
+      el.addEventListener("pointerdown", start);
+      el.addEventListener("pointerup", () => {
+        clear();
+        if (!triggered) selectScene(index);
+      });
+      el.addEventListener("pointerleave", clear);
+      el.addEventListener("pointercancel", clear);
+      el.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        openSceneActionModal(index);
+      });
     }
 
     function renderEditorPanel() {
@@ -1264,15 +2050,49 @@
       const sc = project.scenes[project.activeSceneIndex || 0] || project.scenes[0];
       const props = sc.props || {};
 
-      const sceneTabsHtml = project.scenes
-        .map(
-          (s, i) =>
-            `<button class="scene-tab ${i === project.activeSceneIndex ? "active" : ""}" onclick="selectScene(${i})">${i + 1}. ${s.id}</button>`
-        )
-        .join("");
+      const sceneControlsHtml = `
+        <div class="scene-bar" id="sceneTabsContainer">
+          ${project.scenes
+            .map(
+              (s, i) =>
+                `<button type="button" class="scene-tab ${i === project.activeSceneIndex ? "active" : ""}" data-scene-idx="${i}">${i + 1}. ${s.id}</button>`
+            )
+            .join("")}
+          <button type="button" class="btn" onclick="addNewScene()">+ Səhnə</button>
+        </div>
+        <div class="hint-muted">İpucu: Səhnəyə basıb saxlasanız (press-and-hold) dublikat / sıra / silmə menyusu açılır.</div>
+      `;
+
+      const sceneMetaHtml = `
+        <div class="row-2">
+          <div class="field">
+            <label>
+              <span>Müddət (kadr)</span>
+              ${currentMode === "C" ? `<button type="button" class="lock-badge ${isPropLocked("durationFrames") ? "locked" : ""}" onclick="togglePropLock('durationFrames')">${isPropLocked("durationFrames") ? "🔒 Kilidli" : "🔓 Açıq"}</button>` : ""}
+            </label>
+            <input type="number" min="15" max="900" value="${sc.durationFrames || 90}" onchange="updateSceneField('durationFrames', Number(this.value))" />
+          </div>
+          <div class="field">
+            <label><span>Keçid növü</span></label>
+            <select onchange="updateSceneField('transition', this.value)">
+              <option value="fade" ${sc.transition === "fade" ? "selected" : ""}>Fade</option>
+              <option value="slide" ${sc.transition === "slide" ? "selected" : ""}>Slide</option>
+              <option value="cut" ${sc.transition === "cut" ? "selected" : ""}>Cut</option>
+            </select>
+          </div>
+        </div>
+      `;
 
       const propInputsHtml = Object.entries(props)
         .map(([k, v]) => {
+          if (k.endsWith("Data")) {
+            return `
+              <div class="field">
+                <label><span>${k} (Şəkil / Loqo)</span></label>
+                <input type="file" accept="image/*" onchange="handleImageUpload('${k}', event)" />
+              </div>
+            `;
+          }
           const locked = isPropLocked(k);
           const lockBtn =
             currentMode === "C"
@@ -1289,11 +2109,17 @@
       const themeHtml = `
         <div class="row-2">
           <div class="field">
-            <label><span>Fon rəngi</span></label>
+            <label>
+              <span>Fon rəngi</span>
+              ${currentMode === "C" ? `<button type="button" class="lock-badge ${isPropLocked("theme.background") ? "locked" : ""}" onclick="togglePropLock('theme.background')">${isPropLocked("theme.background") ? "🔒" : "🔓"}</button>` : ""}
+            </label>
             <input type="color" value="${project.theme.background || "#0f2226"}" onchange="updateThemeProp('background', this.value)" />
           </div>
           <div class="field">
-            <label><span>Vurğu rəngi</span></label>
+            <label>
+              <span>Vurğu rəngi</span>
+              ${currentMode === "C" ? `<button type="button" class="lock-badge ${isPropLocked("theme.accent") ? "locked" : ""}" onclick="togglePropLock('theme.accent')">${isPropLocked("theme.accent") ? "🔒" : "🔓"}</button>` : ""}
+            </label>
             <input type="color" value="${project.theme.accent || "#38e8c6"}" onchange="updateThemeProp('accent', this.value)" />
           </div>
         </div>
@@ -1301,49 +2127,57 @@
 
       const promptBoxHtml = `
         <div class="field">
-          <label><span>Prompt / Sürətli əmr (məs: "fonu zümrüd et, 4 saniyə et")</span></label>
+          <label><span>Prompt / Sürətli əmr (məs: "fonu zümrüd et, qiyməti 8 AZN et, 5 saniyə et")</span></label>
           <div style="display:flex; gap:6px;">
-            <input type="text" id="cmdInput" placeholder="Məs: fonu zümrüd et, başlıq: Sürətli AI" />
+            <input type="text" id="cmdInput" placeholder="Məs: fonu zümrüd et, 4 saniyə et" />
             <button class="btn primary" onclick="applyCommand(document.getElementById('cmdInput').value)">Tətbiq et</button>
           </div>
         </div>
+        <div class="diff-box"><strong>Son dəyişiklik paketi:</strong> ${project.lastDiffSummary || "—"}</div>
       `;
 
       const jsonBoxHtml = `
         <div class="field">
-          <label><span>Deklarativ JSON Layihə Kodu</span></label>
+          <label><span>Deklarativ JSON Layihə / Dəyişiklik Paketi</span></label>
           <textarea class="code" id="jsonEditorArea">${JSON.stringify(project, null, 2)}</textarea>
         </div>
-        <button class="btn primary" onclick="applyJsonCode()">Kodu Tətbiq Et</button>
+        <button class="btn primary" onclick="applyJsonCode()">JSON Paketini Tətbiq Et</button>
       `;
 
       if (currentMode === "A") {
         panel.innerHTML = `
           <div class="card-title"><span>A · Vizual Şablon &amp; Sürətli Qurucu</span><span class="pill">Tez Redaktə</span></div>
-          <div class="scene-list">${sceneTabsHtml}</div>
+          ${sceneControlsHtml}
+          ${sceneMetaHtml}
           ${propInputsHtml}
           ${themeHtml}
         `;
       } else if (currentMode === "B") {
         panel.innerHTML = `
           <div class="card-title"><span>B · Prompt, Parametr &amp; JSON Kod</span><span class="pill">Dərin Quruluş</span></div>
-          <div class="scene-list">${sceneTabsHtml}</div>
+          ${sceneControlsHtml}
           ${promptBoxHtml}
           ${jsonBoxHtml}
         `;
       } else {
         panel.innerHTML = `
           <div class="card-title"><span>C · Tam Hibrid Rejim</span><span class="pill">Kilid + Vizual + Kod</span></div>
-          <div class="scene-list">${sceneTabsHtml}</div>
+          ${sceneControlsHtml}
           ${promptBoxHtml}
+          ${sceneMetaHtml}
           ${propInputsHtml}
           ${themeHtml}
-          <details style="margin-top:4px;">
-            <summary style="cursor:pointer; font-size:12px; color:var(--muted); margin-bottom:8px;">JSON Kod Redaktorunu Aç</summary>
+          <details>
+            <summary style="cursor:pointer; font-size:12px; color:var(--muted); margin-bottom:8px;">JSON Layihə / Dəyişiklik Paketini Aç</summary>
             ${jsonBoxHtml}
           </details>
         `;
       }
+
+      document.querySelectorAll("#sceneTabsContainer .scene-tab").forEach((el) => {
+        const idx = Number(el.dataset.sceneIdx);
+        attachPressAndHold(el, idx);
+      });
     }
 
     function selectScene(index) {
@@ -1353,10 +2187,13 @@
         start += Math.max(1, Number(project.scenes[i].durationFrames) || 30);
       }
       currentFrame = start;
+      haptic("light");
+      persistAutoSave();
       syncAllUI(`Səhnə ${index + 1} seçildi.`, "ok");
     }
 
     function setStatus(msg, type = "") {
+      if (!msg) return;
       const box = document.getElementById("statusBox");
       box.textContent = msg;
       box.className = `status-box ${type}`;
@@ -1375,6 +2212,7 @@
       link.download = `${project.id || "scene"}-frame-${currentFrame}.png`;
       link.href = canvas.toDataURL("image/png");
       link.click();
+      haptic("light");
       setStatus(`Kadr ${currentFrame} PNG faylı kimi ixrac edildi.`, "ok");
     }
 
@@ -1386,6 +2224,7 @@
       a.download = `${project.id || "project"}.json`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
+      haptic("light");
       setStatus("project.json faylı yükləndi.", "ok");
     }
 
@@ -1402,13 +2241,28 @@
           commitChange((p) => {
             Object.assign(p, data);
             currentFrame = 0;
-          }, `"${file.name}" layihəsi import edildi.`);
+          }, `"${file.name}" layihəsi import edildi.`, `İmport: ${file.name}`);
         } catch (err) {
           setStatus(`İmport xətası: ${err.message}`, "err");
         }
       };
       reader.readAsText(file);
       event.target.value = "";
+    }
+
+    function shareTelegram() {
+      const summary = `Hüseyni Motion Studio — Layihə: ${project.id} (${project.format}, ${project.scenes.length} səhnə, ${totalFrames()} kadr)`;
+      if (tg && typeof tg.sendData === "function") {
+        try {
+          tg.sendData(JSON.stringify({ type: "motion_project", project }));
+          setStatus("Layihə Telegram botuna göndərildi.", "ok");
+          return;
+        } catch (_) {}
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(JSON.stringify(project, null, 2)).catch(() => {});
+      }
+      setStatus(`${summary} — Layihə JSON buferə kopyalandı.`, "ok");
     }
 
     function toggleRecordVideo() {
@@ -1421,12 +2275,7 @@
         return;
       }
 
-      const candidates = [
-        "video/webm;codecs=vp9",
-        "video/webm;codecs=vp8",
-        "video/webm",
-        "video/mp4"
-      ];
+      const candidates = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm", "video/mp4"];
       const mimeType = candidates.find((t) => MediaRecorder.isTypeSupported(t)) || "";
       const stream = canvas.captureStream(project.fps || 30);
 
@@ -1459,12 +2308,13 @@
       mediaRecorder.start();
       isRecording = true;
       currentFrame = 0;
+      lastPlayedSceneIndex = -1;
       if (!isPlaying) togglePlay();
       document.getElementById("recordBtn").textContent = "⏹ Saxla";
       setStatus("Video yazılır... Bitirəndə 'Saxla' düyməsinə basın.", "ok");
     }
 
-    syncAllUI("GoVoice başlanğıc layihəsi hazırdır.", "ok");
+    syncAllUI("Hüseyni Motion Studio Pro hazırdır. 11 səhnə və A/B/C rejimləri aktivdir.", "ok");
     requestAnimationFrame(tick);
   </script>
 </body>
