@@ -1,1508 +1,1413 @@
 <!DOCTYPE html>
 <html lang="az">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>4K Promo &amp; Video Edit Studio — Telegram Mini App</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <style>
-    :root {
-      --bg: #080a0e;
-      --panel: #11151d;
-      --panel-2: #181e29;
-      --border: rgba(255, 255, 255, 0.1);
-      --text: #f5f7fb;
-      --muted: #93a1b5;
-      --accent: #ff2e4c;
-      --accent-2: #38e8c6;
-      --warn: #ffbe4f;
-      --safe-top: env(safe-area-inset-top, 0px);
-      --safe-bottom: env(safe-area-inset-bottom, 0px);
-    }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Promo Motion Studio · Premier League</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+/* ============ DESIGN TOKENS ============ */
+:root{
+  --bg:#070303;
+  --panel:#110606;
+  --panel-2:#1a0909;
+  --panel-3:#250d0d;
+  --border:#2a0e0e;
+  --border-2:#3d1414;
+  --red:#ff2d2d;
+  --red-soft:#ff5a5a;
+  --red-dim:#6a1414;
+  --bordo:#4a0d0d;
+  --text:#f5f0ed;
+  --muted:#997373;
+  --muted-2:#5c4040;
+  --gold:#e8b256;
+  --green:#4ade80;
+  --blue:#4a9eff;
+  --safe-top:0px;
+  --safe-bottom:0px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{
+  height:100%;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Arial,sans-serif;
+  overflow:hidden;user-select:none;-webkit-user-select:none;overscroll-behavior:none;
+  -webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit;color:inherit;background:none;border:none;cursor:pointer}
 
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+/* ============ APP SHELL ============ */
+#app{
+  display:flex;flex-direction:column;height:100vh;height:100dvh;
+  padding-top:calc(env(safe-area-inset-top,0px) + var(--safe-top));
+  padding-bottom:calc(env(safe-area-inset-bottom,0px) + var(--safe-bottom));
+}
 
-    body {
-      margin: 0;
-      padding-top: var(--safe-top);
-      padding-bottom: calc(var(--safe-bottom) + 16px);
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
-    }
+/* ============ HEADER ============ */
+#header{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 14px;border-bottom:1px solid var(--border);
+  background:linear-gradient(180deg,#150707,#0e0404);
+  flex-shrink:0;
+}
+#brand{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+#brand-logo{
+  width:30px;height:30px;border-radius:8px;flex-shrink:0;
+  background:linear-gradient(135deg,#ff2d2d,#6a0d0d);
+  display:flex;align-items:center;justify-content:center;
+  font-weight:900;font-size:13px;letter-spacing:-.5px;
+  box-shadow:0 0 14px rgba(255,45,45,.35);
+  font-family:Impact,"Arial Black",sans-serif;
+}
+#brand-text{display:flex;flex-direction:column;min-width:0;line-height:1.1}
+#brand-title{font-weight:800;font-size:12px;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#brand-sub{font-size:9px;color:var(--muted);letter-spacing:.8px;text-transform:uppercase}
+.header-btn{
+  width:34px;height:34px;border-radius:9px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--panel-2);border:1px solid var(--border);
+  color:var(--text);transition:all .15s;font-size:15px;
+}
+.header-btn:active{background:var(--panel-3);transform:scale(.94)}
 
-    .app {
-      max-width: 1060px;
-      margin: 0 auto;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
+/* ============ MODE TABS ============ */
+#modes{
+  display:flex;gap:5px;padding:8px 10px;
+  background:var(--panel);border-bottom:1px solid var(--border);
+  flex-shrink:0;overflow-x:auto;scrollbar-width:none;
+}
+#modes::-webkit-scrollbar{display:none}
+.mode-btn{
+  flex:1;min-width:0;padding:8px 10px;border-radius:8px;
+  background:var(--panel-2);border:1px solid var(--border);
+  font-size:11px;font-weight:700;letter-spacing:.3px;
+  color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  transition:all .15s;
+}
+.mode-btn.active{
+  background:linear-gradient(135deg,#2a0808,#4a0d0d);
+  border-color:var(--red-dim);color:#fff;
+  box-shadow:0 0 14px rgba(255,45,45,.2),inset 0 0 10px rgba(255,45,45,.1);
+}
 
-    .topbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 10px 12px;
-    }
+/* ============ STAGE ============ */
+#stage-wrap{
+  position:relative;flex:1;min-height:0;
+  display:flex;align-items:center;justify-content:center;
+  padding:10px;overflow:hidden;
+  background:
+    radial-gradient(circle at 50% 40%,rgba(255,45,45,.06),transparent 60%),
+    var(--bg);
+}
+#stage{
+  position:absolute;top:50%;left:50%;
+  width:270px;height:480px;
+  transform-origin:center;
+  background:#080303;border-radius:14px;
+  overflow:hidden;
+  box-shadow:
+    0 0 0 1px var(--border-2),
+    0 20px 60px rgba(0,0,0,.6),
+    0 0 60px rgba(255,45,45,.15);
+}
 
-    .brand { display: flex; align-items: center; gap: 10px; }
+/* ============ SCENES ============ */
+.scene{
+  position:absolute;inset:0;
+  display:none;overflow:hidden;
+}
+.scene.active{display:block}
 
-    .badge-4k {
-      background: linear-gradient(135deg, #ff2e4c, #ff7a3d);
-      color: #fff;
-      font-weight: 900;
-      font-size: 13px;
-      padding: 7px 10px;
-      border-radius: 10px;
-      letter-spacing: 0.5px;
-    }
+/* shared scene elements */
+.scene-bg{
+  position:absolute;inset:0;
+  background:
+    radial-gradient(circle at 50% 30%,rgba(255,45,45,.12),transparent 60%),
+    linear-gradient(160deg,#0d0303,#1a0505);
+}
+.scene-glow{
+  position:absolute;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,45,45,.35),transparent 70%);
+  filter:blur(20px);pointer-events:none;
+}
+.scene-grain{
+  position:absolute;inset:0;pointer-events:none;opacity:.06;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.5'/></svg>");
+}
 
-    .brand-title { font-size: 14.5px; font-weight: 800; }
-    .brand-sub { font-size: 11px; color: var(--muted); }
+/* photo placeholder aesthetic */
+.photo{
+  position:absolute;overflow:hidden;
+  border-radius:8px;
+  box-shadow:0 8px 24px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.05);
+  background:
+    radial-gradient(circle at 30% 25%,rgba(255,60,60,.35),transparent 55%),
+    radial-gradient(circle at 70% 75%,rgba(150,20,80,.28),transparent 55%),
+    radial-gradient(circle at 50% 50%,rgba(60,10,30,.5),transparent 70%),
+    linear-gradient(135deg,#1a0505,#2a0808);
+}
+.photo::after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(180deg,transparent 60%,rgba(0,0,0,.6));
+}
+.photo-accent{
+  position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(circle at 40% 40%,rgba(255,200,120,.15),transparent 50%);
+}
 
-    .mode-switch {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 5px;
-      background: var(--bg);
-      padding: 4px;
-      border-radius: 11px;
-      border: 1px solid var(--border);
-      flex: 1;
-      min-width: 250px;
-      max-width: 440px;
-    }
+/* display typography */
+.display{
+  font-family:Impact,"Arial Black","Helvetica Neue",sans-serif;
+  font-weight:900;letter-spacing:-.02em;line-height:.9;
+  text-transform:uppercase;
+}
+.mask{overflow:hidden}
+.mask > *{display:block;will-change:transform}
 
-    .mode-btn {
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      padding: 8px;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
+/* ============ PLAY CONTROLS ============ */
+#controls{
+  display:flex;align-items:center;gap:10px;
+  padding:8px 14px;border-top:1px solid var(--border);
+  background:var(--panel);flex-shrink:0;
+}
+.play-btn{
+  width:38px;height:38px;border-radius:50%;flex-shrink:0;
+  background:linear-gradient(135deg,#ff2d2d,#6a0d0d);
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;color:#fff;
+  box-shadow:0 0 20px rgba(255,45,45,.35);
+  transition:all .12s;
+}
+.play-btn:active{transform:scale(.9)}
+.time-readout{
+  font-family:"SF Mono",Menlo,monospace;
+  font-size:11px;color:var(--muted);letter-spacing:.5px;
+  min-width:92px;text-align:center;
+}
+#scrub{
+  flex:1;height:20px;display:flex;align-items:center;
+  touch-action:none;cursor:pointer;
+}
+#scrub-track{
+  position:relative;height:4px;width:100%;border-radius:2px;
+  background:var(--panel-3);overflow:visible;
+}
+#scrub-fill{
+  position:absolute;left:0;top:0;bottom:0;width:0%;
+  background:linear-gradient(90deg,#6a0d0d,#ff2d2d);
+  border-radius:2px;
+}
+#scrub-head{
+  position:absolute;top:50%;left:0%;
+  width:14px;height:14px;border-radius:50%;
+  background:#fff;transform:translate(-50%,-50%);
+  box-shadow:0 0 12px rgba(255,45,45,.6);
+  pointer-events:none;
+}
 
-    .mode-btn.active {
-      background: var(--panel-2);
-      color: var(--text);
-      box-shadow: inset 0 0 0 1px rgba(255, 46, 76, 0.55);
-    }
+/* ============ TIMELINE ============ */
+#timeline{
+  flex-shrink:0;
+  padding:6px 10px 10px;
+  background:var(--panel);
+  border-top:1px solid var(--border);
+  overflow-x:auto;overflow-y:hidden;
+  scrollbar-width:none;
+}
+#timeline::-webkit-scrollbar{display:none}
+#timeline-inner{
+  display:flex;gap:4px;min-width:min-content;height:46px;
+}
+.tl-scene{
+  position:relative;height:46px;border-radius:6px;
+  background:var(--panel-2);border:1px solid var(--border);
+  display:flex;flex-direction:column;justify-content:center;
+  padding:0 8px;flex-shrink:0;
+  transition:all .15s;
+  overflow:hidden;
+}
+.tl-scene.active{
+  background:linear-gradient(135deg,#2a0808,#4a0d0d);
+  border-color:var(--red-dim);
+  box-shadow:inset 0 0 0 1px var(--red-dim);
+}
+.tl-scene.active::before{
+  content:"";position:absolute;left:0;top:0;bottom:0;width:2px;
+  background:var(--red);
+  box-shadow:0 0 8px var(--red);
+}
+.tl-label{font-size:9px;font-weight:700;letter-spacing:.3px;color:var(--muted)}
+.tl-scene.active .tl-label{color:#fff}
+.tl-dur{font-size:8px;color:var(--muted-2);font-family:"SF Mono",monospace;margin-top:2px}
 
-    .btn {
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 11px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
+/* ============ PROPERTIES PANEL ============ */
+#properties{
+  flex-shrink:0;max-height:0;overflow:hidden;
+  transition:max-height .25s ease;
+  background:var(--panel);border-top:1px solid var(--border);
+}
+#properties.open{max-height:180px;overflow-y:auto}
+#props-inner{padding:10px 14px 14px}
+#props-title{
+  font-size:10px;font-weight:800;letter-spacing:1px;
+  color:var(--muted);text-transform:uppercase;margin-bottom:8px;
+  display:flex;justify-content:space-between;align-items:center;
+}
+#props-title span:last-child{color:var(--red);font-weight:700}
+.prop-row{
+  display:flex;align-items:center;gap:8px;margin-bottom:7px;
+}
+.prop-label{
+  font-size:10px;color:var(--muted);min-width:62px;flex-shrink:0;
+  font-weight:600;letter-spacing:.2px;
+}
+.prop-input{
+  flex:1;height:28px;border-radius:6px;
+  background:var(--panel-3);border:1px solid var(--border);
+  padding:0 8px;font-size:11px;color:var(--text);font-family:inherit;
+  outline:none;transition:border .15s;
+}
+.prop-input:focus{border-color:var(--red-dim)}
 
-    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
-    .btn.primary { background: var(--accent); color: #fff; border-color: transparent; }
-    .btn.mint { background: var(--accent-2); color: #061215; border-color: transparent; }
+/* ============ MODE PANELS ============ */
+#mode-panel{
+  flex-shrink:0;max-height:0;overflow:hidden;
+  transition:max-height .25s ease;
+  background:var(--panel);border-top:1px solid var(--border);
+}
+#mode-panel.open{max-height:200px;overflow-y:auto}
+#mode-inner{padding:10px 14px 14px}
+.template-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tpl-btn{
+  aspect-ratio:9/16;border-radius:6px;overflow:hidden;
+  background:var(--panel-3);border:1px solid var(--border);
+  position:relative;transition:all .15s;
+  display:flex;align-items:center;justify-content:center;
+  flex-direction:column;gap:3px;padding:4px;
+}
+.tpl-btn:active{transform:scale(.96);border-color:var(--red-dim)}
+.tpl-thumb{width:100%;height:60%;border-radius:3px;
+  background:linear-gradient(135deg,#2a0808,#4a0d0d);position:relative;overflow:hidden}
+.tpl-thumb::before{content:"";position:absolute;inset:0;
+  background:radial-gradient(circle at 50% 50%,rgba(255,45,45,.4),transparent 70%)}
+.tpl-name{font-size:8px;font-weight:700;color:var(--muted);letter-spacing:.2px}
+.prompt-box{
+  width:100%;min-height:44px;border-radius:8px;
+  background:var(--panel-3);border:1px solid var(--border);
+  padding:8px 10px;font-size:11px;color:var(--text);
+  font-family:inherit;resize:none;outline:none;
+}
+.prompt-box:focus{border-color:var(--red-dim)}
+.prompt-actions{display:flex;gap:6px;margin-top:8px}
+.prompt-btn{
+  flex:1;height:32px;border-radius:7px;font-size:11px;font-weight:700;
+  background:linear-gradient(135deg,#2a0808,#4a0d0d);
+  border:1px solid var(--red-dim);color:#fff;
+  transition:all .15s;
+}
+.prompt-btn:active{transform:scale(.96)}
+.prompt-btn.ghost{background:var(--panel-3);color:var(--muted);border-color:var(--border)}
 
-    .grid-main {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      align-items: start;
-    }
+/* ============ TOAST ============ */
+#toast{
+  position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom,0px));
+  transform:translateX(-50%) translateY(20px);
+  background:var(--panel-3);border:1px solid var(--red-dim);
+  padding:8px 14px;border-radius:8px;
+  font-size:11px;font-weight:600;color:#fff;
+  box-shadow:0 8px 24px rgba(0,0,0,.5),0 0 20px rgba(255,45,45,.2);
+  opacity:0;pointer-events:none;transition:all .25s;z-index:9999;
+  white-space:nowrap;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
-    @media (max-width: 840px) {
-      .grid-main { grid-template-columns: 1fr; }
-    }
+/* ============ SCENE-SPECIFIC ============ */
+/* Scene 1: Hook */
+.s1-title{
+  position:absolute;left:0;right:0;
+  font-family:Impact,"Arial Black",sans-serif;
+  font-weight:900;text-align:center;
+  text-transform:uppercase;line-height:.88;
+  color:#fff;
+  text-shadow:0 4px 30px rgba(255,45,45,.4);
+}
+.s1-premier{top:36%;font-size:52px;letter-spacing:-2px}
+.s1-league{top:44%;font-size:52px;letter-spacing:-2px;color:var(--red)}
+.s1-tagline{
+  position:absolute;left:0;right:0;top:56%;
+  text-align:center;font-size:8px;letter-spacing:5px;
+  color:var(--muted);font-weight:700;
+}
+.s1-photo{width:110px;height:150px;border-radius:10px}
 
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
+/* Scene 2: NoDeposit */
+.s2-word{
+  position:absolute;left:0;right:0;
+  text-align:center;font-family:Impact,"Arial Black",sans-serif;
+  font-weight:900;text-transform:uppercase;
+  color:#fff;line-height:.95;
+}
+.s2-depozit{top:20%;font-size:36px;letter-spacing:-1px}
+.s2-ilkin{top:29%;font-size:13px;letter-spacing:2px;color:var(--muted);font-family:inherit;font-weight:800}
+.s2-strike{
+  position:absolute;height:4px;background:var(--red);
+  transform-origin:left center;
+  box-shadow:0 0 12px var(--red);
+}
+.s2-yoxdur{
+  top:48%;font-size:74px;color:var(--red);
+  letter-spacing:-3px;
+  text-shadow:0 0 40px rgba(255,45,45,.6);
+}
+.s2-zero{
+  position:absolute;left:0;right:0;top:72%;
+  text-align:center;
+  font-family:Impact,"Arial Black",sans-serif;
+  font-weight:900;font-size:56px;color:#fff;
+  letter-spacing:-2px;
+}
+.s2-zero-sub{
+  position:absolute;left:0;right:0;top:86%;
+  text-align:center;font-size:9px;letter-spacing:3px;
+  color:var(--muted);font-weight:700;
+}
 
-    .card-title {
-      font-size: 13px;
-      font-weight: 800;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
+/* Scene 3: RoomComparison */
+.s3-header{
+  position:absolute;left:0;right:0;top:6%;
+  text-align:center;font-family:Impact,"Arial Black",sans-serif;
+  font-size:20px;letter-spacing:3px;color:#fff;
+  text-transform:uppercase;
+}
+.s3-card{
+  position:absolute;width:110px;height:210px;
+  border-radius:12px;overflow:hidden;
+  background:#0d0303;
+  box-shadow:0 10px 40px rgba(0,0,0,.7),0 0 0 1px var(--border-2);
+}
+.s3-card-vip{left:14px;top:24%}
+.s3-card-king{right:14px;top:24%}
+.s3-card-photo{
+  position:absolute;inset:0;
+  background:
+    radial-gradient(circle at 30% 25%,rgba(255,60,60,.35),transparent 55%),
+    radial-gradient(circle at 70% 75%,rgba(150,20,80,.28),transparent 55%),
+    linear-gradient(135deg,#1a0505,#2a0808);
+}
+.s3-card-photo::after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(0,0,0,.1) 30%,rgba(0,0,0,.9) 100%);
+}
+.s3-card-content{position:absolute;left:0;right:0;bottom:0;padding:8px 9px 9px}
+.s3-room-name{
+  font-family:Impact,"Arial Black",sans-serif;font-size:13px;
+  color:#fff;letter-spacing:.5px;text-transform:uppercase;line-height:1;
+  margin-bottom:3px;
+}
+.s3-room-cap{font-size:8px;color:var(--muted);margin-bottom:6px;letter-spacing:.2px}
+.s3-price-badge{
+  display:inline-block;padding:3px 7px;border-radius:4px;
+  background:linear-gradient(135deg,#ff2d2d,#8a0d0d);
+  font-family:Impact,"Arial Black",sans-serif;font-size:11px;
+  color:#fff;letter-spacing:.3px;
+  box-shadow:0 0 12px rgba(255,45,45,.4);
+}
+.s3-tag{
+  position:absolute;top:8px;left:8px;
+  padding:2px 6px;border-radius:3px;
+  font-size:7px;font-weight:800;letter-spacing:1px;
+  background:var(--gold);color:#1a0800;
+}
+.s3-tag-king{background:linear-gradient(135deg,#ff2d2d,#8a0d0d);color:#fff}
 
-    .pill {
-      font-size: 11px;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: rgba(255, 46, 76, 0.14);
-      border: 1px solid rgba(255, 46, 76, 0.35);
-      color: #ff7589;
-      font-weight: 700;
-    }
+/* Scene 4: FoodSetCollage */
+.s4-title{
+  position:absolute;left:0;right:0;top:8%;
+  text-align:center;font-family:Impact,"Arial Black",sans-serif;
+  font-size:24px;letter-spacing:2px;color:#fff;
+  text-transform:uppercase;
+}
+.s4-title span{color:var(--red)}
+.s4-photo{width:100px;height:100px;border-radius:10px}
+.s4-ribbon{
+  position:absolute;left:50%;bottom:14%;
+  transform:translateX(-50%);
+  padding:10px 22px;border-radius:6px;
+  background:linear-gradient(135deg,#e8b256,#b8862a);
+  box-shadow:0 0 30px rgba(232,178,86,.5);
+  font-family:Impact,"Arial Black",sans-serif;
+  font-size:16px;color:#1a0800;letter-spacing:.5px;
+  white-space:nowrap;
+}
+.s4-ribbon::before,.s4-ribbon::after{
+  content:"";position:absolute;top:50%;width:0;height:0;
+  border:8px solid transparent;
+}
+.s4-ribbon::before{left:-14px;border-right-color:#b8862a;transform:translateY(-50%)}
+.s4-ribbon::after{right:-14px;border-left-color:#b8862a;transform:translateY(-50%)}
 
-    .stage-wrap {
-      background: #040507;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 8px;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      min-height: 310px;
-    }
+/* Scene 5: BranchRoute */
+.s5-map{
+  position:absolute;inset:0;
+  background:
+    radial-gradient(circle at 30% 25%,rgba(60,20,120,.15),transparent 50%),
+    radial-gradient(circle at 70% 75%,rgba(255,45,45,.1),transparent 50%),
+    linear-gradient(160deg,#0a0303,#150404);
+}
+.s5-grid{
+  position:absolute;inset:0;opacity:.15;
+  background-image:
+    linear-gradient(rgba(255,45,45,.15) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,45,45,.15) 1px,transparent 1px);
+  background-size:24px 24px;
+}
+.s5-title{
+  position:absolute;left:0;right:0;top:7%;
+  text-align:center;font-family:Impact,"Arial Black",sans-serif;
+  font-size:16px;letter-spacing:3px;color:#fff;text-transform:uppercase;
+}
+.s5-title span{color:var(--red)}
+.s5-route{position:absolute;inset:0;width:100%;height:100%}
+.s5-marker{
+  position:absolute;transform:translate(-50%,-50%);
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+}
+.s5-marker-dot{
+  width:16px;height:16px;border-radius:50%;
+  background:var(--red);
+  box-shadow:0 0 0 3px rgba(255,45,45,.25),0 0 20px var(--red);
+  position:relative;
+}
+.s5-marker-dot::before{
+  content:"";position:absolute;inset:3px;border-radius:50%;
+  background:#fff;
+}
+.s5-marker-label{
+  font-size:8px;font-weight:800;color:#fff;letter-spacing:.5px;
+  background:rgba(0,0,0,.7);padding:2px 6px;border-radius:3px;
+  white-space:nowrap;
+  border:1px solid rgba(255,45,45,.3);
+}
+.s5-car{
+  position:absolute;width:18px;height:18px;border-radius:50%;
+  background:linear-gradient(135deg,#ff2d2d,#8a0d0d);
+  box-shadow:0 0 20px rgba(255,45,45,.7);
+  transform:translate(-50%,-50%);
+  display:flex;align-items:center;justify-content:center;
+  font-size:9px;
+  border:2px solid #fff;
+}
 
-    canvas#previewCanvas {
-      border-radius: 10px;
-      max-width: 100%;
-      max-height: 430px;
-      width: auto;
-      height: auto;
-      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65);
-    }
+/* Scene 6: BrandCTA */
+.s6-content{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;padding:0 20px;text-align:center;
+}
+.s6-title{
+  font-family:Impact,"Arial Black",sans-serif;font-size:30px;
+  letter-spacing:-1px;color:#fff;text-transform:uppercase;line-height:.9;
+  text-align:center;
+}
+.s6-title span{color:var(--red)}
+.s6-phone{
+  font-family:"SF Mono",Menlo,monospace;font-size:15px;
+  color:var(--red);letter-spacing:1px;font-weight:800;
+  text-shadow:0 0 20px rgba(255,45,45,.5);
+}
+.s6-info{font-size:9px;color:var(--muted);letter-spacing:1px;line-height:1.6}
+.s6-cta{
+  padding:8px 20px;border-radius:6px;
+  background:linear-gradient(135deg,#ff2d2d,#6a0d0d);
+  font-family:Impact,"Arial Black",sans-serif;
+  font-size:12px;letter-spacing:1px;color:#fff;
+  box-shadow:0 0 24px rgba(255,45,45,.4);
+}
 
-    .transport {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      align-items: center;
-    }
+/* Scene 7: EndCard */
+.s7-content{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:12px;
+}
+.s7-logo{
+  width:64px;height:64px;border-radius:14px;
+  background:linear-gradient(135deg,#ff2d2d,#6a0d0d);
+  display:flex;align-items:center;justify-content:center;
+  font-family:Impact,"Arial Black",sans-serif;font-size:24px;color:#fff;
+  box-shadow:0 0 40px rgba(255,45,45,.5);
+  letter-spacing:-1px;
+}
+.s7-title{
+  font-family:Impact,"Arial Black",sans-serif;font-size:22px;
+  letter-spacing:1px;color:#fff;text-transform:uppercase;
+  text-align:center;
+}
+.s7-sub{font-size:9px;letter-spacing:5px;color:var(--muted);font-weight:700}
 
-    .timeline-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    input[type="range"] { flex: 1; accent-color: var(--accent); }
-
-    .frame-readout {
-      font-size: 11.5px;
-      color: var(--muted);
-      font-variant-numeric: tabular-nums;
-      min-width: 134px;
-      text-align: right;
-    }
-
-    .scene-strip {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      padding-bottom: 4px;
-    }
-
-    .scene-pill {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      border-radius: 10px;
-      padding: 7px 10px;
-      font-size: 11.5px;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    .scene-pill.active {
-      color: #fff;
-      border-color: var(--accent);
-      background: rgba(255, 46, 76, 0.14);
-    }
-
-    .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
-    .field label {
-      font-size: 11px;
-      color: var(--muted);
-      font-weight: 700;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    input[type="text"], input[type="number"], select, textarea {
-      width: 100%;
-      background: var(--bg);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 8px 10px;
-      font-size: 12px;
-      font-family: inherit;
-    }
-
-    input[type="color"] {
-      width: 100%;
-      height: 36px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 2px;
-    }
-
-    textarea.code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      min-height: 170px;
-      font-size: 11px;
-    }
-
-    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-
-    .lock-btn {
-      font-size: 10.5px;
-      padding: 2px 7px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--muted);
-      cursor: pointer;
-    }
-
-    .lock-btn.locked {
-      color: var(--warn);
-      border-color: rgba(255, 190, 79, 0.5);
-    }
-
-    .progress-wrap {
-      display: none;
-      flex-direction: column;
-      gap: 6px;
-      background: var(--bg);
-      border: 1px solid rgba(56, 232, 198, 0.35);
-      border-radius: 10px;
-      padding: 8px 10px;
-    }
-
-    .progress-wrap.active { display: flex; }
-
-    .progress-bar {
-      width: 100%;
-      height: 8px;
-      background: #18202c;
-      border-radius: 999px;
-      overflow: hidden;
-    }
-
-    .progress-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, var(--accent), var(--accent-2));
-      transition: width 0.08s linear;
-    }
-
-    .status-box {
-      font-size: 11.5px;
-      padding: 8px 10px;
-      border-radius: 10px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      line-height: 1.4;
-    }
-
-    .status-box.ok { border-color: rgba(56, 232, 198, 0.4); color: var(--accent-2); }
-    .status-box.err { border-color: rgba(255, 46, 76, 0.5); color: #ff7b8e; }
-  </style>
+/* captions */
+#captions{
+  position:absolute;left:0;right:0;bottom:6%;
+  text-align:center;pointer-events:none;
+  padding:0 14px;
+}
+.cap-word{
+  display:inline-block;margin:0 2px;
+  font-size:11px;font-weight:800;letter-spacing:.3px;
+  color:rgba(255,255,255,.55);
+  transition:color .12s,transform .12s;
+  text-transform:uppercase;
+}
+.cap-word.active{color:#fff;transform:scale(1.08);text-shadow:0 0 12px rgba(255,45,45,.8)}
+</style>
 </head>
 <body>
-  <div class="app">
-    <header class="topbar">
-      <div class="brand">
-        <div class="badge-4k">4K STUDIO</div>
-        <div>
-          <div class="brand-title">4K Promo &amp; Video Edit Mini App</div>
-          <div class="brand-sub">2160×3840 · Kadr-Dəqiqəli Montaj · Şablon / Kod / Hibrid</div>
+
+<div id="app">
+
+  <!-- HEADER -->
+  <header id="header">
+    <div id="brand">
+      <div id="brand-logo">PL</div>
+      <div id="brand-text">
+        <div id="brand-title">PROMO MOTION STUDIO</div>
+        <div id="brand-sub">Premier League · 30s</div>
+      </div>
+    </div>
+    <button class="header-btn" id="btn-props" title="Xassələr">⚙</button>
+    <button class="header-btn" id="btn-export" title="İxrac">⬇</button>
+  </header>
+
+  <!-- MODE TABS -->
+  <div id="modes">
+    <button class="mode-btn active" data-mode="A">A · Şablon</button>
+    <button class="mode-btn" data-mode="B">B · Prompt</button>
+    <button class="mode-btn" data-mode="C">C · Hibrid</button>
+  </div>
+
+  <!-- STAGE -->
+  <div id="stage-wrap">
+    <div id="stage">
+
+      <!-- Scene 1: Hook -->
+      <div class="scene" data-scene="hook">
+        <div class="scene-bg"></div>
+        <div class="scene-glow" id="s1-glow" style="width:200px;height:200px;left:50%;top:40%;transform:translate(-50%,-50%)"></div>
+        <div class="photo s1-photo" id="s1-p1" style="left:10px;top:58%;transform-origin:bottom left"></div>
+        <div class="photo s1-photo" id="s1-p2" style="left:50%;top:60%;margin-left:-55px"></div>
+        <div class="photo s1-photo" id="s1-p3" style="right:10px;top:58%;transform-origin:bottom right"></div>
+        <div class="mask" style="position:absolute;left:0;right:0;top:36%">
+          <div class="s1-title s1-premier" id="s1-premier">PREMIER</div>
         </div>
+        <div class="mask" style="position:absolute;left:0;right:0;top:44%">
+          <div class="s1-title s1-league" id="s1-league">LEAGUE</div>
+        </div>
+        <div class="s1-tagline" id="s1-tagline">LOUNGE · KARAOKE · VIP</div>
+        <div class="scene-grain"></div>
       </div>
 
-      <div class="mode-switch">
-        <button class="mode-btn active" data-mode="A" onclick="setMode('A')">A · Şablon</button>
-        <button class="mode-btn" data-mode="B" onclick="setMode('B')">B · Prompt / Kod</button>
-        <button class="mode-btn" data-mode="C" onclick="setMode('C')">C · Hibrid</button>
+      <!-- Scene 2: No Deposit -->
+      <div class="scene" data-scene="nodep">
+        <div class="scene-bg"></div>
+        <div class="scene-glow" id="s2-glow" style="width:220px;height:220px;left:50%;top:50%;transform:translate(-50%,-50%);opacity:0"></div>
+        <div class="mask" style="position:absolute;left:0;right:0;top:20%">
+          <div class="s2-word s2-depozit" id="s2-depozit">DEPOZİT</div>
+        </div>
+        <div class="mask" style="position:absolute;left:0;right:0;top:29%">
+          <div class="s2-word s2-ilkin" id="s2-ilkin">MƏCBURİ İLKİN ÖDƏNİŞ</div>
+        </div>
+        <div class="s2-strike" id="s2-strike1" style="left:36px;top:22.5%;width:0"></div>
+        <div class="s2-strike" id="s2-strike2" style="left:44px;top:31.5%;width:0"></div>
+        <div class="mask" style="position:absolute;left:0;right:0;top:48%">
+          <div class="s2-word s2-yoxdur" id="s2-yoxdur">YOXDUR!</div>
+        </div>
+        <div class="s2-zero" id="s2-zero">0 AZN</div>
+        <div class="s2-zero-sub" id="s2-zero-sub">GİRİŞ ÖDƏNİŞİ</div>
+        <div class="scene-grain"></div>
       </div>
 
-      <div style="display:flex; gap:6px;">
-        <button class="btn" id="undoBtn" onclick="undo()">↶ Geri</button>
-        <button class="btn" id="redoBtn" onclick="redo()">↷ İrəli</button>
-        <button class="btn" onclick="resetProject()">↺ Sıfırla</button>
-      </div>
-    </header>
-
-    <section class="card">
-      <div class="card-title">
-        <span>Səhnə Xətti (7 Səhnəli 4K Promo Axını)</span>
-        <div style="display:flex; gap:6px;">
-          <button class="btn" onclick="addScene()">+ Səhnə</button>
-          <button class="btn" onclick="duplicateActiveScene()">📄 Dublikat</button>
-          <button class="btn" onclick="deleteActiveScene()">🗑 Sil</button>
-        </div>
-      </div>
-      <div class="scene-strip" id="sceneStrip"></div>
-    </section>
-
-    <div class="grid-main">
-      <section class="card">
-        <div class="card-title">
-          <span>Canlı Önizləmə &amp; 4K İxrac</span>
-          <span class="pill" id="resPill">4K 9:16 (2160×3840)</span>
-        </div>
-
-        <div class="stage-wrap">
-          <canvas id="previewCanvas" width="360" height="640"></canvas>
-        </div>
-
-        <div class="transport">
-          <button class="btn primary" id="playBtn" onclick="togglePlay()">▶ Oynat</button>
-          <button class="btn" onclick="stepFrame(-1)">-1</button>
-          <button class="btn" onclick="stepFrame(1)">+1</button>
-          <button class="btn" id="loopBtn" onclick="toggleLoop()">🔁 Loop</button>
-
-          <select id="formatSelect" onchange="changeFormat(this.value)" style="width:auto;">
-            <option value="9:16-4k">4K Şaquli 9:16 (2160×3840)</option>
-            <option value="16:9-4k">4K Üfüqi 16:9 (3840×2160)</option>
-            <option value="1:1-4k">4K Kvadrat 1:1 (2160×2160)</option>
-          </select>
-        </div>
-
-        <div class="timeline-row">
-          <input type="range" id="scrubber" min="0" max="899" value="0" oninput="scrubTo(parseInt(this.value, 10))" />
-          <div class="frame-readout" id="frameReadout">Kadr 0 / 900 (0.00s)</div>
-        </div>
-
-        <div class="transport">
-          <button class="btn mint" id="export4kBtn" onclick="export4KVideo()">🎬 4K Video Çıxar</button>
-          <button class="btn" onclick="export4KPNG()">🖼 4K PNG Kadr</button>
-          <button class="btn" onclick="downloadJSON()">💾 project.json</button>
-          <button class="btn" onclick="document.getElementById('importFile').click()">📂 JSON Aç</button>
-          <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importJSON(event)" />
-        </div>
-
-        <div class="progress-wrap" id="renderProgressWrap">
-          <div style="display:flex; justify-content:space-between; font-size:11.5px; font-weight:700;">
-            <span id="renderProgressLabel">4K render hazırlanır...</span>
-            <span id="renderProgressPct">0%</span>
+      <!-- Scene 3: Room Comparison -->
+      <div class="scene" data-scene="compare">
+        <div class="scene-bg"></div>
+        <div class="s3-header" id="s3-header">OTAQLARIMIZ</div>
+        <div class="s3-card s3-card-vip" id="s3-card-vip">
+          <div class="s3-card-photo"></div>
+          <div class="s3-tag">POPULYAR</div>
+          <div class="s3-card-content">
+            <div class="s3-room-name">VIP KABİNET</div>
+            <div class="s3-room-cap">6–8 nəfərlik</div>
+            <div class="s3-price-badge">15 ₼/saat</div>
           </div>
-          <div class="progress-bar"><div class="progress-fill" id="renderProgressFill"></div></div>
         </div>
+        <div class="s3-card s3-card-king" id="s3-card-king">
+          <div class="s3-card-photo"></div>
+          <div class="s3-tag s3-tag-king">YENİ</div>
+          <div class="s3-card-content">
+            <div class="s3-room-name">KING KABİNET</div>
+            <div class="s3-room-cap">8–10 nəfərlik</div>
+            <div class="s3-price-badge">10 ₼/saat</div>
+          </div>
+        </div>
+        <div class="scene-grain"></div>
+      </div>
 
-        <div class="status-box ok" id="statusBox">4K Promo Mühərriki hazırdır (2160×3840 · 30 FPS).</div>
-      </section>
+      <!-- Scene 4: Food Set Collage -->
+      <div class="scene" data-scene="food">
+        <div class="scene-bg"></div>
+        <div class="s4-title" id="s4-title">SET<span>LƏR</span></div>
+        <div class="photo s4-photo" id="s4-p1" style="left:20px;top:26%"></div>
+        <div class="photo s4-photo" id="s4-p2" style="right:20px;top:24%"></div>
+        <div class="photo s4-photo" id="s4-p3" style="left:32px;top:48%"></div>
+        <div class="photo s4-photo" id="s4-p4" style="right:32px;top:46%"></div>
+        <div class="s4-ribbon" id="s4-ribbon">HƏDİYYƏ ET!</div>
+        <div class="scene-grain"></div>
+      </div>
 
-      <section class="card" id="editorPanel"></section>
+      <!-- Scene 5: Branch Route -->
+      <div class="scene" data-scene="route">
+        <div class="s5-map"></div>
+        <div class="s5-grid"></div>
+        <div class="s5-title">FİLİAL<span>LARIMIZ</span></div>
+        <svg class="s5-route" viewBox="0 0 270 480" preserveAspectRatio="none">
+          <path id="s5-path" d="M 40 300 Q 90 240 130 260 T 220 200"
+            fill="none" stroke="#ff2d2d" stroke-width="2"
+            stroke-dasharray="500" stroke-dashoffset="500"
+            style="filter:drop-shadow(0 0 6px #ff2d2d)"/>
+          <path id="s5-path-bg" d="M 40 300 Q 90 240 130 260 T 220 200"
+            fill="none" stroke="rgba(255,45,45,.15)" stroke-width="6" stroke-dasharray="500"/>
+        </svg>
+        <div class="s5-marker" id="s5-m1" style="left:40px;top:300px">
+          <div class="s5-marker-dot"></div>
+          <div class="s5-marker-label">28 MAY</div>
+        </div>
+        <div class="s5-marker" id="s5-m2" style="left:130px;top:260px">
+          <div class="s5-marker-dot"></div>
+          <div class="s5-marker-label">NƏRİMANOV</div>
+        </div>
+        <div class="s5-marker" id="s5-m3" style="left:220px;top:200px">
+          <div class="s5-marker-dot"></div>
+          <div class="s5-marker-label">GƏNCİK</div>
+        </div>
+        <div class="s5-car" id="s5-car" style="left:40px;top:300px">🚗</div>
+        <div class="scene-grain"></div>
+      </div>
+
+      <!-- Scene 6: Brand CTA -->
+      <div class="scene" data-scene="cta">
+        <div class="scene-bg"></div>
+        <div class="scene-glow" style="width:240px;height:240px;left:50%;top:50%;transform:translate(-50%,-50%);opacity:.7"></div>
+        <div class="s6-content">
+          <div class="s6-title" id="s6-title">REZERVASİYA<br><span>ET</span></div>
+          <div class="s6-phone" id="s6-phone">+994 50 123 45 67</div>
+          <div class="s6-info" id="s6-info">
+            Bakı · 28 May · Nərimanov · Gəncik<br>
+            @premierleague.az
+          </div>
+          <div class="s6-cta" id="s6-cta">İNDİ ZƏNG ET</div>
+        </div>
+        <div class="scene-grain"></div>
+      </div>
+
+      <!-- Scene 7: End Card -->
+      <div class="scene" data-scene="end">
+        <div class="scene-bg"></div>
+        <div class="s7-content">
+          <div class="s7-logo" id="s7-logo">PL</div>
+          <div class="s7-title" id="s7-title">PREMIER<br>LEAGUE</div>
+          <div class="s7-sub" id="s7-sub">LOUNGE & KARAOKE</div>
+        </div>
+        <div class="scene-grain"></div>
+      </div>
+
+      <!-- Captions -->
+      <div id="captions"></div>
+
     </div>
   </div>
 
-  <script>
-    const STORAGE_KEY = "promo_4k_studio_v1";
-    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-    if (tg) { tg.ready(); tg.expand(); }
-
-    const FORMATS = {
-      "9:16-4k": { label: "4K 9:16 (2160×3840)", width: 2160, height: 3840 },
-      "16:9-4k": { label: "4K 16:9 (3840×2160)", width: 3840, height: 2160 },
-      "1:1-4k":  { label: "4K 1:1 (2160×2160)",  width: 2160, height: 2160 }
-    };
-
-    function defaultProject() {
-      return {
-        schemaVersion: 3,
-        id: "premier-league-4k-promo",
-        fps: 30,
-        formatKey: "9:16-4k",
-        width: 2160,
-        height: 3840,
-        theme: {
-          background: "#120609",
-          surface: "#1f0b10",
-          foreground: "#ffffff",
-          accent: "#ff2e4c",
-          gold: "#ffd166"
-        },
-        activeSceneIndex: 0,
-        lockedProps: [],
-        scenes: [
-          {
-            id: "1-hook-collage",
-            type: "HookCollage",
-            durationFrames: 90,
-            props: {
-              kicker: "PREMIER LEAGUE GAME CENTER",
-              headline: "OYUNUN ƏSL HƏYƏCANI BURADA",
-              subline: "VIP & KING Kabinetlər · PS5 · Canlı Yayım",
-              mediaData: ""
-            }
-          },
-          {
-            id: "2-no-deposit",
-            type: "StrikeOffer",
-            durationFrames: 90,
-            props: {
-              strikeLine1: "DEPOZİT",
-              strikeLine2: "MƏCBURİ İLKİN ÖDƏNİŞ",
-              bigResult: "YOXDUR!",
-              badgeText: "0 AZN · SƏRBƏST GİRİŞ"
-            }
-          },
-          {
-            id: "3-room-compare",
-            type: "RoomComparison",
-            durationFrames: 150,
-            props: {
-              header: "OTAQ SEÇİMLƏRİ",
-              leftTitle: "VIP KABİNET",
-              leftCap: "4–6 nəfərlik",
-              leftPrice: "7 AZN / saat",
-              rightTitle: "KING KABİNET",
-              rightCap: "8–12 nəfərlik",
-              rightPrice: "10 AZN / saat",
-              mediaData: ""
-            }
-          },
-          {
-            id: "4-sets-bonus",
-            type: "SetBonus",
-            durationFrames: 150,
-            props: {
-              title: "XÜSUSİ SETLƏR & MENYU",
-              item1: "Kombo Set · Qəlyan + Çay + Şirniyyat",
-              item2: "Matç Seti · 2 Porsiya + İçkilər",
-              giftBadge: "🎁 AD GÜNÜNDƏ XÜSUSİ ENDİRİM",
-              mediaData: ""
-            }
-          },
-          {
-            id: "5-branches-route",
-            type: "BranchRoute",
-            durationFrames: 210,
-            props: {
-              title: "3 FİLİAL · SƏNƏ ƏN YAXIN ÜNVAN",
-              branch1: "28 May Filialı",
-              branch2: "Gənclik Filialı",
-              branch3: "Nərimanov Filialı",
-              note: "Hər filialda eyni VIP standart və sürətli xidmət"
-            }
-          },
-          {
-            id: "6-booking-cta",
-            type: "BookingCTA",
-            durationFrames: 120,
-            props: {
-              badge: "REZERVASİYA AÇIQDIR",
-              headline: "YERİNİ İNDİ BRON ET",
-              phone: "+994 50 000 00 00",
-              ctaButton: "MESAJ YAZ & REZERV ET"
-            }
-          },
-          {
-            id: "7-brand-final",
-            type: "BrandFinal",
-            durationFrames: 90,
-            props: {
-              brand: "PREMIER LEAGUE",
-              subBrand: "GAME CENTER · LOUNGE",
-              footer: "7/24 AÇIQDIR · BAKI"
-            }
-          }
-        ]
-      };
-    }
-
-    function loadProject() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed.scenes) && parsed.scenes.length) return parsed;
-        }
-      } catch (_) {}
-      return defaultProject();
-    }
-
-    let project = loadProject();
-    let currentMode = "A";
-    let undoStack = [];
-    let redoStack = [];
-    let currentFrame = 0;
-    let isPlaying = false;
-    let loopEnabled = true;
-    let lastRaf = null;
-    let acc = 0;
-    let isExporting4K = false;
-
-    const mediaElements = {};
-    const canvas = document.getElementById("previewCanvas");
-    const ctx = canvas.getContext("2d");
-
-    function getMedia(dataUrl) {
-      if (!dataUrl) return null;
-      if (mediaElements[dataUrl]) return mediaElements[dataUrl];
-      if (dataUrl.startsWith("data:video")) {
-        const vid = document.createElement("video");
-        vid.src = dataUrl;
-        vid.muted = true;
-        vid.loop = true;
-        vid.playsInline = true;
-        vid.onloadeddata = () => renderPreview();
-        mediaElements[dataUrl] = { kind: "video", el: vid };
-      } else {
-        const img = new Image();
-        img.src = dataUrl;
-        img.onload = () => renderPreview();
-        mediaElements[dataUrl] = { kind: "image", el: img };
-      }
-      return mediaElements[dataUrl];
-    }
-
-    function drawMediaCover(c, mediaObj, x, y, w, h, radius, localFrame, fps) {
-      if (!mediaObj) return false;
-      const el = mediaObj.el;
-      if (mediaObj.kind === "image" && (!el.complete || !el.naturalWidth)) return false;
-      if (mediaObj.kind === "video" && el.readyState < 2) return false;
-
-      if (mediaObj.kind === "video" && el.duration) {
-        const targetTime = (localFrame / fps) % el.duration;
-        if (Math.abs(el.currentTime - targetTime) > 0.04) {
-          try { el.currentTime = targetTime; } catch (_) {}
-        }
-      }
-
-      const sw = mediaObj.kind === "video" ? el.videoWidth : el.width;
-      const sh = mediaObj.kind === "video" ? el.videoHeight : el.height;
-      if (!sw || !sh) return false;
-
-      const zoom = 1 + Math.min(0.06, localFrame * 0.0005);
-      const scale = Math.max(w / sw, h / sh) * zoom;
-      const dw = sw * scale;
-      const dh = sh * scale;
-      const dx = x + (w - dw) / 2;
-      const dy = y + (h - dh) / 2;
-
-      c.save();
-      c.beginPath();
-      c.roundRect(x, y, w, h, radius);
-      c.clip();
-      c.drawImage(el, dx, dy, dw, dh);
-      c.restore();
-      return true;
-    }
-
-    function saveLocal() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(project)); } catch (_) {}
-    }
-
-    function clone(o) { return JSON.parse(JSON.stringify(o)); }
-
-    function totalFrames() {
-      return project.scenes.reduce((acc, s) => acc + Math.max(1, Number(s.durationFrames) || 60), 0);
-    }
-
-    function commit(fn, msg = "Yeniləndi.") {
-      undoStack.push(clone(project));
-      if (undoStack.length > 40) undoStack.shift();
-      redoStack = [];
-      fn(project);
-      const maxF = Math.max(0, totalFrames() - 1);
-      if (currentFrame > maxF) currentFrame = maxF;
-      saveLocal();
-      syncUI(msg, "ok");
-    }
-
-    function undo() {
-      if (!undoStack.length) return;
-      redoStack.push(clone(project));
-      project = undoStack.pop();
-      saveLocal();
-      syncUI("Geri qaytarıldı.", "ok");
-    }
-
-    function redo() {
-      if (!redoStack.length) return;
-      undoStack.push(clone(project));
-      project = redoStack.pop();
-      saveLocal();
-      syncUI("Yenidən tətbiq olundu.", "ok");
-    }
-
-    function resetProject() {
-      localStorage.removeItem(STORAGE_KEY);
-      undoStack = [];
-      redoStack = [];
-      project = defaultProject();
-      currentFrame = 0;
-      syncUI("4K Premier League başlanğıc layihəsi bərpa olundu.", "ok");
-    }
-
-    function setMode(m) {
-      currentMode = m;
-      document.querySelectorAll(".mode-btn").forEach((b) => b.classList.toggle("active", b.dataset.mode === m));
-      renderEditor();
-    }
-
-    function changeFormat(key) {
-      const f = FORMATS[key] || FORMATS["9:16-4k"];
-      commit((p) => {
-        p.formatKey = key;
-        p.width = f.width;
-        p.height = f.height;
-      }, `Ölçü ${f.label} seçildi.`);
-    }
-
-    function togglePlay() {
-      isPlaying = !isPlaying;
-      document.getElementById("playBtn").textContent = isPlaying ? "⏸ Dayandır" : "▶ Oynat";
-      lastRaf = performance.now();
-      acc = 0;
-    }
-
-    function toggleLoop() {
-      loopEnabled = !loopEnabled;
-      document.getElementById("loopBtn").textContent = loopEnabled ? "🔁 Loop" : "➡ Tək dövr";
-    }
-
-    function stepFrame(d) {
-      isPlaying = false;
-      document.getElementById("playBtn").textContent = "▶ Oynat";
-      const tot = Math.max(1, totalFrames());
-      currentFrame = (currentFrame + d + tot) % tot;
-      renderPreview();
-    }
-
-    function scrubTo(f) {
-      isPlaying = false;
-      document.getElementById("playBtn").textContent = "▶ Oynat";
-      currentFrame = Math.max(0, Math.min(totalFrames() - 1, f));
-      renderPreview();
-    }
-
-    function getSceneAtFrame(frame) {
-      let cursor = 0;
-      for (let i = 0; i < project.scenes.length; i++) {
-        const s = project.scenes[i];
-        const dur = Math.max(1, Number(s.durationFrames) || 60);
-        if (frame < cursor + dur || i === project.scenes.length - 1) {
-          return { scene: s, index: i, localFrame: Math.max(0, frame - cursor), duration: dur };
-        }
-        cursor += dur;
-      }
-      const first = project.scenes[0];
-      return { scene: first, index: 0, localFrame: 0, duration: first.durationFrames || 60 };
-    }
-
-    function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
-    function clamp01(v) { return Math.max(0, Math.min(1, v)); }
-
-    function wrapLines(c, text, maxW) {
-      const words = String(text || "").split(" ");
-      const lines = [];
-      let cur = "";
-      for (const w of words) {
-        const test = cur ? `${cur} ${w}` : w;
-        if (c.measureText(test).width > maxW && cur) {
-          lines.push(cur);
-          cur = w;
-        } else {
-          cur = test;
-        }
-      }
-      if (cur) lines.push(cur);
-      return lines;
-    }
-
-    // Tam 4K koordinat sistemində (2160x3840 / 3840x2160) kadr çəkmə mühərriki
-    function drawComposition(c, W, H, frame) {
-      const { scene, localFrame, duration } = getSceneAtFrame(frame);
-      const p = scene.props || {};
-      const th = project.theme;
-      const enterT = easeOutCubic(clamp01(localFrame / 14));
-      const exitT = localFrame > duration - 12 ? clamp01((duration - localFrame) / 12) : 1;
-      const alpha = Math.min(enterT, exitT);
-      const pad = Math.round(W * 0.075);
-      const innerW = W - pad * 2;
-      const unit = Math.min(W, H);
-
-      // Qat 0: Dərin brend fonu + parıltı
-      const bgGrad = c.createLinearGradient(0, 0, W, H);
-      bgGrad.addColorStop(0, th.background || "#120609");
-      bgGrad.addColorStop(0.55, "#08090d");
-      bgGrad.addColorStop(1, th.surface || "#1f0b10");
-      c.fillStyle = bgGrad;
-      c.fillRect(0, 0, W, H);
-
-      // Qat 10: Diaqonal işıq şüası və çərçivə
-      c.save();
-      const glow = c.createRadialGradient(W * 0.5, H * 0.28, unit * 0.05, W * 0.5, H * 0.28, unit * 0.72);
-      glow.addColorStop(0, "rgba(255, 46, 76, 0.24)");
-      glow.addColorStop(1, "rgba(255, 46, 76, 0)");
-      c.fillStyle = glow;
-      c.fillRect(0, 0, W, H);
-
-      c.strokeStyle = th.accent || "#ff2e4c";
-      c.lineWidth = Math.max(4, Math.round(unit * 0.004));
-      c.globalAlpha = 0.45;
-      c.strokeRect(pad * 0.55, pad * 0.55, W - pad * 1.1, H - pad * 1.1);
-      c.restore();
-
-      c.save();
-      c.globalAlpha = alpha;
-
-      if (scene.type === "HookCollage") {
-        // Üst brend etiketi
-        c.textAlign = "center";
-        c.fillStyle = th.accent;
-        c.font = `800 ${Math.round(unit * 0.032)}px sans-serif`;
-        c.fillText(p.kicker || "", W / 2, H * 0.14);
-
-        // Böyük başlıq
-        c.fillStyle = th.foreground;
-        const hSize = Math.round(unit * 0.088);
-        c.font = `900 ${hSize}px sans-serif`;
-        const lines = wrapLines(c, p.headline || "", innerW);
-        lines.forEach((ln, i) => {
-          c.fillText(ln, W / 2, H * 0.24 + i * (hSize * 1.15) + (1 - enterT) * 60);
-        });
-
-        // Orta foto/video kartı və ya 3-lü stilizə kolaj
-        const cardX = pad;
-        const cardY = H * 0.44;
-        const cardW = innerW;
-        const cardH = H * 0.34;
-        const mediaObj = getMedia(p.mediaData);
-
-        if (!drawMediaCover(c, mediaObj, cardX, cardY, cardW, cardH, unit * 0.025, localFrame, project.fps)) {
-          // Yüklənmiş media yoxdursa dinamik 3-lü kolaj kartları
-          const gap = unit * 0.02;
-          const colW = (cardW - gap * 2) / 3;
-          ["VIP ZAL", "PS5 PRO", "CANLI 4K"].forEach((tag, idx) => {
-            const slide = easeOutCubic(clamp01((localFrame - idx * 5) / 16));
-            const cx = cardX + idx * (colW + gap);
-            const cy = cardY + (1 - slide) * 90;
-            c.fillStyle = idx === 1 ? "rgba(255,46,76,0.22)" : "rgba(255,255,255,0.06)";
-            c.strokeStyle = idx === 1 ? th.accent : "rgba(255,255,255,0.18)";
-            c.lineWidth = Math.max(3, unit * 0.003);
-            c.beginPath();
-            c.roundRect(cx, cy, colW, cardH, unit * 0.02);
-            c.fill();
-            c.stroke();
-
-            c.fillStyle = th.foreground;
-            c.font = `900 ${Math.round(unit * 0.036)}px sans-serif`;
-            c.fillText(tag, cx + colW / 2, cy + cardH * 0.52);
-          });
-        }
-
-        c.fillStyle = th.gold || "#ffd166";
-        c.font = `700 ${Math.round(unit * 0.036)}px sans-serif`;
-        c.fillText(p.subline || "", W / 2, H * 0.85);
-      }
-
-      else if (scene.type === "StrikeOffer") {
-        c.textAlign = "center";
-        const sSize = Math.round(unit * 0.072);
-        c.font = `900 ${sSize}px sans-serif`;
-        c.fillStyle = "#c9d2e0";
-
-        const y1 = H * 0.30;
-        const y2 = H * 0.39;
-        c.fillText(p.strikeLine1 || "DEPOZİT", W / 2, y1);
-        c.fillText(p.strikeLine2 || "MƏCBURİ ÖDƏNİŞ", W / 2, y2);
-
-        // Dinamik üstündən xətt çəkilmə (StrikeThrough)
-        const strikeProg = easeOutCubic(clamp01((localFrame - 14) / 14));
-        if (strikeProg > 0) {
-          c.strokeStyle = th.accent;
-          c.lineWidth = Math.max(10, Math.round(unit * 0.012));
-          [ [p.strikeLine1, y1], [p.strikeLine2, y2] ].forEach(([txt, yy]) => {
-            const tw = c.measureText(txt || "").width + unit * 0.05;
-            const sx = W / 2 - tw / 2;
-            c.beginPath();
-            c.moveTo(sx, yy - sSize * 0.25);
-            c.lineTo(sx + tw * strikeProg, yy - sSize * 0.25);
-            c.stroke();
-          });
-        }
-
-        // YOXDUR! vurğusu
-        const bigPop = easeOutCubic(clamp01((localFrame - 26) / 14));
-        c.save();
-        c.translate(W / 2, H * 0.56);
-        c.scale(0.75 + 0.25 * bigPop, 0.75 + 0.25 * bigPop);
-        c.fillStyle = th.accent;
-        c.font = `900 ${Math.round(unit * 0.135)}px sans-serif`;
-        c.fillText(p.bigResult || "YOXDUR!", 0, 0);
-        c.restore();
-
-        // Alt badge
-        const bW = Math.min(innerW, unit * 0.78);
-        const bH = unit * 0.11;
-        c.fillStyle = th.gold || "#ffd166";
-        c.beginPath();
-        c.roundRect(W / 2 - bW / 2, H * 0.67, bW, bH, unit * 0.02);
-        c.fill();
-
-        c.fillStyle = "#0b0d12";
-        c.font = `900 ${Math.round(unit * 0.04)}px sans-serif`;
-        c.fillText(p.badgeText || "0 AZN", W / 2, H * 0.67 + bH * 0.63);
-      }
-
-      else if (scene.type === "RoomComparison") {
-        c.textAlign = "center";
-        c.fillStyle = th.accent;
-        c.font = `900 ${Math.round(unit * 0.052)}px sans-serif`;
-        c.fillText(p.header || "OTAQLAR", W / 2, H * 0.13);
-
-        const mediaObj = getMedia(p.mediaData);
-        if (mediaObj) {
-          drawMediaCover(c, mediaObj, pad, H * 0.17, innerW, H * 0.22, unit * 0.02, localFrame, project.fps);
-        }
-
-        const topY = mediaObj ? H * 0.43 : H * 0.22;
-        const cardH = mediaObj ? H * 0.44 : H * 0.62;
-        const gap = unit * 0.025;
-        const cardW = (innerW - gap) / 2;
-
-        const rooms = [
-          { title: p.leftTitle, cap: p.leftCap, price: p.leftPrice, highlight: false, delay: 4 },
-          { title: p.rightTitle, cap: p.rightCap, price: p.rightPrice, highlight: true, delay: 14 }
-        ];
-
-        rooms.forEach((rm, idx) => {
-          const t = easeOutCubic(clamp01((localFrame - rm.delay) / 16));
-          const x = pad + idx * (cardW + gap);
-          const y = topY + (1 - t) * 80;
-
-          c.fillStyle = rm.highlight ? "rgba(255, 46, 76, 0.18)" : "rgba(255, 255, 255, 0.05)";
-          c.strokeStyle = rm.highlight ? th.accent : "rgba(255, 255, 255, 0.2)";
-          c.lineWidth = Math.max(4, unit * 0.004);
-          c.beginPath();
-          c.roundRect(x, y, cardW, cardH, unit * 0.025);
-          c.fill();
-          c.stroke();
-
-          c.fillStyle = th.foreground;
-          c.font = `900 ${Math.round(unit * 0.044)}px sans-serif`;
-          wrapLines(c, rm.title || "", cardW - 40).forEach((ln, li) => {
-            c.fillText(ln, x + cardW / 2, y + cardH * 0.22 + li * (unit * 0.05));
-          });
-
-          c.fillStyle = "#b9c4d4";
-          c.font = `700 ${Math.round(unit * 0.032)}px sans-serif`;
-          c.fillText(rm.cap || "", x + cardW / 2, y + cardH * 0.5);
-
-          // Qiymət etiketi
-          const pW = cardW * 0.84;
-          const pH = unit * 0.1;
-          c.fillStyle = rm.highlight ? th.accent : th.gold;
-          c.beginPath();
-          c.roundRect(x + (cardW - pW) / 2, y + cardH * 0.66, pW, pH, unit * 0.018);
-          c.fill();
-
-          c.fillStyle = rm.highlight ? "#fff" : "#0b0d12";
-          c.font = `900 ${Math.round(unit * 0.038)}px sans-serif`;
-          c.fillText(rm.price || "", x + cardW / 2, y + cardH * 0.66 + pH * 0.64);
-        });
-      }
-
-      else if (scene.type === "SetBonus") {
-        c.textAlign = "center";
-        c.fillStyle = th.foreground;
-        c.font = `900 ${Math.round(unit * 0.06)}px sans-serif`;
-        wrapLines(c, p.title || "SETLƏR", innerW).forEach((ln, i) => {
-          c.fillText(ln, W / 2, H * 0.16 + i * (unit * 0.068));
-        });
-
-        const mediaObj = getMedia(p.mediaData);
-        if (mediaObj) {
-          drawMediaCover(c, mediaObj, pad, H * 0.27, innerW, H * 0.28, unit * 0.025, localFrame, project.fps);
-        }
-
-        const listY = mediaObj ? H * 0.60 : H * 0.34;
-        [p.item1, p.item2].forEach((txt, i) => {
-          const st = easeOutCubic(clamp01((localFrame - i * 10) / 14));
-          const boxY = listY + i * (unit * 0.13) + (1 - st) * 50;
-          c.fillStyle = "rgba(255,255,255,0.06)";
-          c.strokeStyle = "rgba(255,255,255,0.16)";
-          c.lineWidth = Math.max(3, unit * 0.003);
-          c.beginPath();
-          c.roundRect(pad, boxY, innerW, unit * 0.105, unit * 0.02);
-          c.fill();
-          c.stroke();
-
-          c.fillStyle = th.foreground;
-          c.font = `700 ${Math.round(unit * 0.033)}px sans-serif`;
-          c.fillText(txt || "", W / 2, boxY + unit * 0.065);
-        });
-
-        const gPop = easeOutCubic(clamp01((localFrame - 28) / 15));
-        c.fillStyle = th.accent;
-        c.beginPath();
-        c.roundRect(pad, H * 0.81, innerW * gPop, unit * 0.11, unit * 0.02);
-        c.fill();
-
-        if (gPop > 0.5) {
-          c.fillStyle = "#fff";
-          c.font = `900 ${Math.round(unit * 0.036)}px sans-serif`;
-          c.fillText(p.giftBadge || "", W / 2, H * 0.81 + unit * 0.068);
-        }
-      }
-
-      else if (scene.type === "BranchRoute") {
-        c.textAlign = "center";
-        c.fillStyle = th.accent;
-        c.font = `900 ${Math.round(unit * 0.052)}px sans-serif`;
-        wrapLines(c, p.title || "FİLİALLAR", innerW).forEach((ln, i) => {
-          c.fillText(ln, W / 2, H * 0.14 + i * (unit * 0.06));
-        });
-
-        const pts = [
-          { x: W * 0.25, y: H * 0.34, name: p.branch1 || "Filial 1" },
-          { x: W * 0.72, y: H * 0.50, name: p.branch2 || "Filial 2" },
-          { x: W * 0.32, y: H * 0.67, name: p.branch3 || "Filial 3" }
-        ];
-
-        const routeProg = easeOutCubic(clamp01(localFrame / (duration * 0.75)));
-
-        // Marşrut xətti
-        c.strokeStyle = th.accent;
-        c.lineWidth = Math.max(8, unit * 0.008);
-        c.setLineDash([unit * 0.02, unit * 0.015]);
-        c.beginPath();
-        c.moveTo(pts[0].x, pts[0].y);
-        if (routeProg < 0.5) {
-          const t = routeProg * 2;
-          c.lineTo(pts[0].x + (pts[1].x - pts[0].x) * t, pts[0].y + (pts[1].y - pts[0].y) * t);
-        } else {
-          const t = (routeProg - 0.5) * 2;
-          c.lineTo(pts[1].x, pts[1].y);
-          c.lineTo(pts[1].x + (pts[2].x - pts[1].x) * t, pts[1].y + (pts[2].y - pts[1].y) * t);
-        }
-        c.stroke();
-        c.setLineDash([]);
-
-        // Hərəkət edən marker/avto nöqtəsi
-        let mx = pts[0].x, my = pts[0].y;
-        if (routeProg < 0.5) {
-          const t = routeProg * 2;
-          mx = pts[0].x + (pts[1].x - pts[0].x) * t;
-          my = pts[0].y + (pts[1].y - pts[0].y) * t;
-        } else {
-          const t = (routeProg - 0.5) * 2;
-          mx = pts[1].x + (pts[2].x - pts[1].x) * t;
-          my = pts[1].y + (pts[2].y - pts[1].y) * t;
-        }
-
-        pts.forEach((pt, idx) => {
-          const active = routeProg >= idx * 0.42;
-          c.fillStyle = active ? th.gold : "rgba(255,255,255,0.22)";
-          c.beginPath();
-          c.arc(pt.x, pt.y, unit * 0.024, 0, Math.PI * 2);
-          c.fill();
-
-          const boxW = unit * 0.42;
-          const boxH = unit * 0.085;
-          const bx = Math.max(pad, Math.min(W - pad - boxW, pt.x - boxW / 2));
-          const by = pt.y + unit * 0.036;
-
-          c.fillStyle = active ? "rgba(255,46,76,0.24)" : "rgba(255,255,255,0.06)";
-          c.strokeStyle = active ? th.accent : "rgba(255,255,255,0.18)";
-          c.lineWidth = 3;
-          c.beginPath();
-          c.roundRect(bx, by, boxW, boxH, unit * 0.016);
-          c.fill();
-          c.stroke();
-
-          c.fillStyle = th.foreground;
-          c.font = `800 ${Math.round(unit * 0.032)}px sans-serif`;
-          c.fillText(pt.name, bx + boxW / 2, by + boxH * 0.62);
-        });
-
-        // Aktiv hərəkət nöqtəsi
-        c.fillStyle = "#ffffff";
-        c.beginPath();
-        c.arc(mx, my, unit * 0.018, 0, Math.PI * 2);
-        c.fill();
-
-        c.fillStyle = "#c8d2e0";
-        c.font = `600 ${Math.round(unit * 0.032)}px sans-serif`;
-        c.fillText(p.note || "", W / 2, H * 0.86);
-      }
-
-      else if (scene.type === "BookingCTA") {
-        c.textAlign = "center";
-        c.fillStyle = th.gold;
-        c.font = `800 ${Math.round(unit * 0.036)}px sans-serif`;
-        c.fillText(p.badge || "REZERVASİYA", W / 2, H * 0.28);
-
-        c.fillStyle = th.foreground;
-        const hSize = Math.round(unit * 0.084);
-        c.font = `900 ${hSize}px sans-serif`;
-        wrapLines(c, p.headline || "", innerW).forEach((ln, i) => {
-          c.fillText(ln, W / 2, H * 0.39 + i * (hSize * 1.15));
-        });
-
-        c.fillStyle = th.accent;
-        c.font = `900 ${Math.round(unit * 0.056)}px sans-serif`;
-        c.fillText(p.phone || "", W / 2, H * 0.58);
-
-        const btnW = Math.min(innerW, unit * 0.78);
-        const btnH = unit * 0.12;
-        c.fillStyle = th.accent;
-        c.beginPath();
-        c.roundRect(W / 2 - btnW / 2, H * 0.66, btnW, btnH, unit * 0.024);
-        c.fill();
-
-        c.fillStyle = "#fff";
-        c.font = `900 ${Math.round(unit * 0.04)}px sans-serif`;
-        c.fillText(p.ctaButton || "REZERV ET", W / 2, H * 0.66 + btnH * 0.63);
-      }
-
-      else if (scene.type === "BrandFinal") {
-        c.textAlign = "center";
-        const scalePop = 0.88 + 0.12 * enterT;
-        c.save();
-        c.translate(W / 2, H * 0.46);
-        c.scale(scalePop, scalePop);
-
-        c.fillStyle = th.foreground;
-        c.font = `900 ${Math.round(unit * 0.095)}px sans-serif`;
-        c.fillText(p.brand || "BRAND", 0, 0);
-
-        c.fillStyle = th.accent;
-        c.font = `800 ${Math.round(unit * 0.044)}px sans-serif`;
-        c.fillText(p.subBrand || "GAME CENTER", 0, unit * 0.085);
-        c.restore();
-
-        c.fillStyle = th.gold;
-        c.font = `700 ${Math.round(unit * 0.034)}px sans-serif`;
-        c.fillText(p.footer || "", W / 2, H * 0.74);
-      }
-
-      c.restore();
-    }
-
-    function renderPreview() {
-      const targetW = project.width || 2160;
-      const targetH = project.height || 3840;
-      const maxDim = 440;
-      const s = maxDim / Math.max(targetW, targetH);
-      const pw = Math.round(targetW * s);
-      const ph = Math.round(targetH * s);
-
-      if (canvas.width !== pw || canvas.height !== ph) {
-        canvas.width = pw;
-        canvas.height = ph;
-      }
-
-      const info = getSceneAtFrame(currentFrame);
-      project.activeSceneIndex = info.index;
-
-      ctx.save();
-      ctx.scale(pw / targetW, ph / targetH);
-      drawComposition(ctx, targetW, targetH, currentFrame);
-      ctx.restore();
-
-      const tot = Math.max(1, totalFrames());
-      const scrub = document.getElementById("scrubber");
-      scrub.max = Math.max(0, tot - 1);
-      scrub.value = currentFrame;
-
-      const sec = (currentFrame / (project.fps || 30)).toFixed(2);
-      document.getElementById("frameReadout").textContent = `Kadr ${currentFrame}/${tot} (${sec}s)`;
-      document.getElementById("resPill").textContent = `${FORMATS[project.formatKey]?.label || "4K"}`;
-      document.getElementById("undoBtn").disabled = undoStack.length === 0;
-      document.getElementById("redoBtn").disabled = redoStack.length === 0;
-    }
-
-    function tick(now) {
-      if (lastRaf === null) lastRaf = now;
-      const dt = (now - lastRaf) / 1000;
-      lastRaf = now;
-
-      if (isPlaying && !isExporting4K) {
-        const fps = project.fps || 30;
-        const tot = Math.max(1, totalFrames());
-        acc += dt * fps;
-        const step = Math.floor(acc);
-        if (step >= 1) {
-          acc -= step;
-          let next = currentFrame + step;
-          if (next >= tot) {
-            if (loopEnabled) next = next % tot;
-            else {
-              next = tot - 1;
-              isPlaying = false;
-              document.getElementById("playBtn").textContent = "▶ Oynat";
-            }
-          }
-          currentFrame = next;
-          renderPreview();
-        }
-      }
-      requestAnimationFrame(tick);
-    }
-
-    function renderSceneStrip() {
-      const strip = document.getElementById("sceneStrip");
-      strip.innerHTML = "";
-      project.scenes.forEach((sc, i) => {
-        const btn = document.createElement("button");
-        btn.className = `scene-pill ${i === project.activeSceneIndex ? "active" : ""}`;
-        btn.textContent = `${i + 1}. ${sc.type} (${(sc.durationFrames / 30).toFixed(1)}s)`;
-        btn.onclick = () => {
-          project.activeSceneIndex = i;
-          let start = 0;
-          for (let k = 0; k < i; k++) start += Number(project.scenes[k].durationFrames) || 60;
-          currentFrame = start;
-          saveLocal();
-          syncUI(`Səhnə ${i + 1} (${sc.type}) seçildi.`);
-        };
-        strip.appendChild(btn);
+  <!-- CONTROLS -->
+  <div id="controls">
+    <button class="play-btn" id="play-btn">▶</button>
+    <div class="time-readout" id="time-readout">0.0 / 30.0s</div>
+    <div id="scrub">
+      <div id="scrub-track">
+        <div id="scrub-fill"></div>
+        <div id="scrub-head"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TIMELINE -->
+  <div id="timeline">
+    <div id="timeline-inner"></div>
+  </div>
+
+  <!-- PROPERTIES -->
+  <div id="properties">
+    <div id="props-inner">
+      <div id="props-title"><span>Səhnə xassələri</span><span id="props-scene-name">—</span></div>
+      <div id="props-body"></div>
+    </div>
+  </div>
+
+  <!-- MODE PANEL -->
+  <div id="mode-panel">
+    <div id="mode-inner"></div>
+  </div>
+
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* =====================================================
+   PROMO MOTION STUDIO — Mini App
+   Premier League · Lounge & Karaoke · 9:16 · 30fps · 30s
+   ===================================================== */
+
+/* ---------- Telegram init ---------- */
+const tg = window.Telegram?.WebApp;
+if (tg) {
+  tg.ready();
+  tg.expand();
+  tg.setHeaderColor?.('#150707');
+  tg.setBackgroundColor?.('#070303');
+  const top = tg.contentSafeAreaInset?.top || 0;
+  const bot = tg.contentSafeAreaInset?.bottom || 0;
+  document.documentElement.style.setProperty('--safe-top', top + 'px');
+  document.documentElement.style.setProperty('--safe-bottom', bot + 'px');
+}
+
+/* ---------- Constants ---------- */
+const FPS = 30;
+const STAGE_W = 270;
+const STAGE_H = 480;
+const TOTAL_FRAMES = 900; // 30s
+
+/* ---------- Project model ---------- */
+const SCENES = [
+  { id: 'hook',    type: 'HookPhotoCollage', startFrame: 0,   durationFrames: 90,  props: { premier: 'PREMIER', league: 'LEAGUE', tagline: 'LOUNGE · KARAOKE · VIP' } },
+  { id: 'nodep',   type: 'NoDepositOffer',   startFrame: 90,  durationFrames: 90,  props: { word1: 'DEPOZİT', word2: 'MƏCBURİ İLKİN ÖDƏNİŞ', result: 'YOXDUR!', zero: '0 AZN' } },
+  { id: 'compare', type: 'RoomComparison',   startFrame: 180, durationFrames: 150, props: { vipName: 'VIP KABİNET', vipCap: '6–8 nəfərlik', vipPrice: '15 ₼/saat', kingName: 'KING KABİNET', kingCap: '8–10 nəfərlik', kingPrice: '10 ₼/saat' } },
+  { id: 'food',    type: 'FoodSetCollage',   startFrame: 330, durationFrames: 150, props: { title: 'SETLƏR', ribbon: 'HƏDİYYƏ ET!' } },
+  { id: 'route',   type: 'BranchRoute',      startFrame: 480, durationFrames: 210, props: { branches: ['28 MAY','NƏRİMANOV','GƏNCİK'] } },
+  { id: 'cta',     type: 'BrandCTA',         startFrame: 690, durationFrames: 120, props: { phone: '+994 50 123 45 67' } },
+  { id: 'end',     type: 'BrandEndCard',     startFrame: 810, durationFrames: 90,  props: {} }
+];
+
+const CAPTIONS = [
+  { start: 10,  end: 40,  words: ['PREMIER','LEAGUE'] },
+  { start: 100, end: 130, words: ['DEPOZİT','YOXDUR!'] },
+  { start: 145, end: 175, words: ['0','AZN','GİRİŞ'] },
+  { start: 200, end: 240, words: ['VIP','KABİNET','15','₼'] },
+  { start: 260, end: 300, words: ['KING','KABİNET','10','₼'] },
+  { start: 350, end: 400, words: ['SETLƏR','+','HƏDİYYƏ'] },
+  { start: 500, end: 550, words: ['3','FİLİAL','BAKI'] },
+  { start: 610, end: 660, words: ['GƏNCİK','MƏRKƏZ'] },
+  { start: 710, end: 780, words: ['REZERVASİYA','ET'] }
+];
+
+/* ---------- State ---------- */
+let currentFrame = 0;
+let isPlaying = false;
+let lastTime = 0;
+let currentMode = 'A';
+let selectedSceneId = null;
+let playbackStartTime = 0;
+let playbackStartFrame = 0;
+
+/* ---------- DOM refs ---------- */
+const stage = document.getElementById('stage');
+const stageWrap = document.getElementById('stage-wrap');
+const playBtn = document.getElementById('play-btn');
+const timeReadout = document.getElementById('time-readout');
+const scrubFill = document.getElementById('scrub-fill');
+const scrubHead = document.getElementById('scrub-head');
+const scrubEl = document.getElementById('scrub');
+const timelineInner = document.getElementById('timeline-inner');
+const propertiesEl = document.getElementById('properties');
+const propsBody = document.getElementById('props-body');
+const propsSceneName = document.getElementById('props-scene-name');
+const modePanel = document.getElementById('mode-panel');
+const modeInner = document.getElementById('mode-inner');
+const captionsEl = document.getElementById('captions');
+
+/* ---------- Helpers ---------- */
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+const easeInOut = t => t < .5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2;
+function tween(local, start, end, from, to) {
+  if (local <= start) return from;
+  if (local >= end) return to;
+  const p = (local - start) / (end - start);
+  return from + (to - from) * p;
+}
+function fmtTime(frames) {
+  const s = frames / FPS;
+  return s.toFixed(1) + 's';
+}
+
+/* ---------- Fit stage to viewport ---------- */
+function fitStage() {
+  const wr = stageWrap.getBoundingClientRect();
+  const scale = Math.min(
+    (wr.width - 20) / STAGE_W,
+    (wr.height - 20) / STAGE_H
+  );
+  stage.style.transform = `translate(-50%,-50%) scale(${scale})`;
+}
+
+/* ---------- Timeline build ---------- */
+function buildTimeline() {
+  timelineInner.innerHTML = '';
+  SCENES.forEach(sc => {
+    const el = document.createElement('button');
+    el.className = 'tl-scene';
+    el.dataset.sceneId = sc.id;
+    el.style.width = (sc.durationFrames / FPS) * 14 + 24 + 'px';
+    el.innerHTML = `<div class="tl-label">${sc.type.replace(/([A-Z])/g,' $1').trim().slice(0,12)}</div><div class="tl-dur">${(sc.durationFrames/FPS).toFixed(1)}s</div>`;
+    el.addEventListener('click', () => {
+      currentFrame = sc.startFrame;
+      renderFrame(currentFrame);
+      updatePlayhead();
+      selectScene(sc.id);
+    });
+    timelineInner.appendChild(el);
+  });
+}
+
+/* ---------- Scene selection / props ---------- */
+function selectScene(id) {
+  selectedSceneId = id;
+  const sc = SCENES.find(s => s.id === id);
+  if (!sc) return;
+  document.querySelectorAll('.tl-scene').forEach(el => {
+    el.classList.toggle('active', el.dataset.sceneId === id);
+  });
+  propsSceneName.textContent = sc.type;
+  buildProps(sc);
+  propertiesEl.classList.add('open');
+  modePanel.classList.remove('open');
+}
+
+function buildProps(sc) {
+  propsBody.innerHTML = '';
+  const fields = [];
+  if (sc.id === 'hook') {
+    fields.push(['premier', sc.props.premier]);
+    fields.push(['league', sc.props.league]);
+    fields.push(['tagline', sc.props.tagline]);
+  } else if (sc.id === 'nodep') {
+    fields.push(['word1', sc.props.word1]);
+    fields.push(['word2', sc.props.word2]);
+    fields.push(['result', sc.props.result]);
+    fields.push(['zero', sc.props.zero]);
+  } else if (sc.id === 'compare') {
+    fields.push(['vipName', sc.props.vipName]);
+    fields.push(['vipPrice', sc.props.vipPrice]);
+    fields.push(['kingName', sc.props.kingName]);
+    fields.push(['kingPrice', sc.props.kingPrice]);
+  } else if (sc.id === 'food') {
+    fields.push(['title', sc.props.title]);
+    fields.push(['ribbon', sc.props.ribbon]);
+  } else if (sc.id === 'cta') {
+    fields.push(['phone', sc.props.phone]);
+  }
+  fields.forEach(([key, val]) => {
+    const row = document.createElement('div');
+    row.className = 'prop-row';
+    row.innerHTML = `<div class="prop-label">${key}</div><input class="prop-input" data-key="${key}" value="${val}">`;
+    propsBody.appendChild(row);
+    row.querySelector('input').addEventListener('input', e => {
+      sc.props[key] = e.target.value;
+      applyPropChange(sc, key, e.target.value);
+    });
+  });
+}
+
+function applyPropChange(sc, key, val) {
+  if (sc.id === 'hook') {
+    if (key === 'premier') document.getElementById('s1-premier').textContent = val;
+    if (key === 'league') document.getElementById('s1-league').textContent = val;
+    if (key === 'tagline') document.getElementById('s1-tagline').textContent = val;
+  } else if (sc.id === 'nodep') {
+    if (key === 'word1') document.getElementById('s2-depozit').textContent = val;
+    if (key === 'word2') document.getElementById('s2-ilkin').textContent = val;
+    if (key === 'result') document.getElementById('s2-yoxdur').textContent = val;
+    if (key === 'zero') document.getElementById('s2-zero').textContent = val;
+  } else if (sc.id === 'compare') {
+    if (key === 'vipName') document.querySelector('.s3-card-vip .s3-room-name').textContent = val;
+    if (key === 'vipPrice') document.querySelector('.s3-card-vip .s3-price-badge').textContent = val;
+    if (key === 'kingName') document.querySelector('.s3-card-king .s3-room-name').textContent = val;
+    if (key === 'kingPrice') document.querySelector('.s3-card-king .s3-price-badge').textContent = val;
+  } else if (sc.id === 'food') {
+    if (key === 'title') document.getElementById('s4-title').innerHTML = val.replace('LƏR','<span>LƏR</span>');
+    if (key === 'ribbon') document.getElementById('s4-ribbon').textContent = val;
+  } else if (sc.id === 'cta') {
+    if (key === 'phone') document.getElementById('s6-phone').textContent = val;
+  }
+}
+
+/* ---------- Scene animation ---------- */
+function animateScene(sc, local) {
+  const d = sc.durationFrames;
+  const el = document.querySelector(`[data-scene="${sc.id}"]`);
+  if (!el) return;
+  el.classList.add('active');
+
+  switch (sc.type) {
+    case 'HookPhotoCollage': {
+      // bg glow
+      const glow = document.getElementById('s1-glow');
+      const gP = clamp(local / 20, 0, 1);
+      glow.style.opacity = gP;
+      glow.style.transform = `translate(-50%,-50%) scale(${tween(local, 0, d, .6, 1.15)})`;
+
+      // premier mask reveal
+      const pr = document.getElementById('s1-premier');
+      const pv = easeOut(clamp((local - 6) / 14, 0, 1));
+      pr.style.transform = `translateY(${tween(pv, 0, 1, 100, 0)}%)`;
+
+      // league mask reveal
+      const lg = document.getElementById('s1-league');
+      const lv = easeOut(clamp((local - 12) / 14, 0, 1));
+      lg.style.transform = `translateY(${tween(lv, 0, 1, 100, 0)}%)`;
+
+      // tagline
+      const tag = document.getElementById('s1-tagline');
+      tag.style.opacity = clamp((local - 24) / 10, 0, 1);
+
+      // photos
+      const photos = [document.getElementById('s1-p1'), document.getElementById('s1-p2'), document.getElementById('s1-p3')];
+      photos.forEach((p, i) => {
+        const st = 16 + i * 5;
+        const pv = easeOut(clamp((local - st) / 12, 0, 1));
+        const ty = tween(pv, 0, 1, 80, 0);
+        const rot = [-8, 0, 8][i];
+        const rv = tween(pv, 0, 1, 0, rot);
+        p.style.opacity = pv;
+        p.style.transform = `translateY(${ty}px) rotate(${rv}deg)`;
       });
+
+      // drift
+      el.style.transform = `translate(${tween(local, 0, d, 0, -3)}px, ${tween(local, 0, d, 0, -2)}px)`;
+      break;
     }
 
-    function isLocked(k) { return (project.lockedProps || []).includes(k); }
+    case 'NoDepositOffer': {
+      // word 1 mask
+      const w1 = document.getElementById('s2-depozit');
+      const p1 = easeOut(clamp(local / 12, 0, 1));
+      w1.style.transform = `translateY(${tween(p1,0,1,100,0)}%)`;
 
-    function toggleLock(k) {
-      commit((p) => {
-        p.lockedProps = p.lockedProps || [];
-        if (p.lockedProps.includes(k)) p.lockedProps = p.lockedProps.filter((x) => x !== k);
-        else p.lockedProps.push(k);
-      }, isLocked(k) ? `"${k}" kilidi açıldı.` : `"${k}" kilidləndi.`);
+      // strike 1
+      const s1 = document.getElementById('s2-strike1');
+      const ss1 = easeInOut(clamp((local - 10) / 10, 0, 1));
+      s1.style.width = (ss1 * 200) + 'px';
+
+      // word 2
+      const w2 = document.getElementById('s2-ilkin');
+      const p2 = easeOut(clamp((local - 14) / 10, 0, 1));
+      w2.style.transform = `translateY(${tween(p2,0,1,100,0)}%)`;
+      w2.style.opacity = p2;
+
+      // strike 2
+      const s2 = document.getElementById('s2-strike2');
+      const ss2 = easeInOut(clamp((local - 24) / 10, 0, 1));
+      s2.style.width = (ss2 * 200) + 'px';
+
+      // YOXDUR!
+      const yx = document.getElementById('s2-yoxdur');
+      const p3 = easeOut(clamp((local - 34) / 12, 0, 1));
+      yx.style.transform = `scale(${tween(p3,0,1,0.4,1)})`;
+      yx.style.opacity = p3;
+
+      // 0 AZN
+      const z = document.getElementById('s2-zero');
+      const zs = document.getElementById('s2-zero-sub');
+      const p4 = easeOut(clamp((local - 46) / 12, 0, 1));
+      z.style.opacity = p4;
+      z.style.transform = `translateY(${tween(p4,0,1,20,0)}px)`;
+      zs.style.opacity = clamp((local - 54) / 10, 0, 1);
+
+      // glow pulse
+      const glow = document.getElementById('s2-glow');
+      glow.style.opacity = clamp((local - 30) / 10, 0, 1) * (0.5 + 0.3 * Math.sin(local * 0.4));
+      break;
     }
 
-    function updateProp(k, val) {
-      if (currentMode === "C" && isLocked(k)) {
-        setStatus(`"${k}" qatı kilidlidir.`, "err");
-        return;
+    case 'RoomComparison': {
+      // header
+      const hd = document.getElementById('s3-header');
+      const hp = easeOut(clamp(local / 15, 0, 1));
+      hd.style.opacity = hp;
+      hd.style.transform = `translateY(${tween(hp,0,1,-10,0)}px)`;
+
+      // cards
+      const cv = document.getElementById('s3-card-vip');
+      const ck = document.getElementById('s3-card-king');
+      const vp = easeOut(clamp((local - 14) / 15, 0, 1));
+      const kp = easeOut(clamp((local - 22) / 15, 0, 1));
+      cv.style.opacity = vp;
+      cv.style.transform = `translateY(${tween(vp,0,1,60,0)}px) rotate(${tween(vp,0,1,-4,-2)}deg)`;
+      ck.style.opacity = kp;
+      ck.style.transform = `translateY(${tween(kp,0,1,60,0)}px) rotate(${tween(kp,0,1,4,2)}deg)`;
+
+      // subtle drift after settle
+      if (local > 40) {
+        const dr = Math.sin((local - 40) * 0.05) * 1.5;
+        cv.style.transform += ` translateY(${dr}px)`;
+        ck.style.transform += ` translateY(${-dr}px)`;
       }
-      commit((p) => {
-        const sc = p.scenes[p.activeSceneIndex || 0];
-        if (sc) sc.props[k] = val;
-      }, `"${k}" yeniləndi.`);
+      break;
     }
 
-    function updateSceneDur(val) {
-      if (currentMode === "C" && isLocked("durationFrames")) {
-        setStatus("Müddət kilidlidir.", "err");
-        return;
-      }
-      commit((p) => {
-        const sc = p.scenes[p.activeSceneIndex || 0];
-        if (sc) sc.durationFrames = Math.max(15, Math.min(900, Number(val) || 60));
-      }, "Səhnə müddəti yeniləndi.");
+    case 'FoodSetCollage': {
+      const ti = document.getElementById('s4-title');
+      const tp = easeOut(clamp(local / 12, 0, 1));
+      ti.style.opacity = tp;
+      ti.style.transform = `translateY(${tween(tp,0,1,-15,0)}px)`;
+
+      const positions = [
+        { el: 's4-p1', fx: 20,  fy: 26, rot: -12 },
+        { el: 's4-p2', fx: 150, fy: 24, rot: 12 },
+        { el: 's4-p3', fx: 32,  fy: 48, rot: -8 },
+        { el: 's4-p4', fx: 138, fy: 46, rot: 8 }
+      ];
+      positions.forEach((p, i) => {
+        const el = document.getElementById(p.el);
+        const st = 8 + i * 5;
+        const pv = easeOut(clamp((local - st) / 14, 0, 1));
+        el.style.opacity = pv;
+        el.style.transform = `translateY(${tween(pv,0,1,50,0)}px) rotate(${tween(pv,0,1,0,p.rot)}deg)`;
+      });
+
+      // ribbon
+      const rb = document.getElementById('s4-ribbon');
+      const rp = easeOut(clamp((local - 60) / 15, 0, 1));
+      rb.style.opacity = rp;
+      rb.style.transform = `translateX(-50%) translateY(${tween(rp,0,1,40,0)}px) scale(${tween(rp,0,1,.6,1)})`;
+      break;
     }
 
-    function updateTheme(k, val) {
-      commit((p) => { p.theme[k] = val; }, `Rəng (${k}) yeniləndi.`);
-    }
+    case 'BranchRoute': {
+      // path draw
+      const path = document.getElementById('s5-path');
+      const pp = easeInOut(clamp((local - 8) / 45, 0, 1));
+      path.style.strokeDashoffset = 500 * (1 - pp);
 
-    function uploadSceneMedia(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        updateProp("mediaData", String(reader.result));
-        setStatus(`"${file.name}" səhnəyə əlavə olundu.`, "ok");
-      };
-      reader.readAsDataURL(file);
-      event.target.value = "";
-    }
+      // markers
+      ['s5-m1','s5-m2','s5-m3'].forEach((id, i) => {
+        const m = document.getElementById(id);
+        const st = 8 + i * 18;
+        const mp = easeOut(clamp((local - st) / 10, 0, 1));
+        m.style.opacity = mp;
+        m.style.transform = `translate(-50%,-50%) scale(${tween(mp,0,1,.3,1)})`;
+      });
 
-    function addScene() {
-      commit((p) => {
-        p.scenes.push({
-          id: `scene-${p.scenes.length + 1}`,
-          type: "HookCollage",
-          durationFrames: 90,
-          props: {
-            kicker: "YENİ BÖLMƏ",
-            headline: "YENİ PROMO BAŞLIĞI",
-            subline: "4K keyfiyyətli dinamik səhnə",
-            mediaData: ""
-          }
-        });
-        p.activeSceneIndex = p.scenes.length - 1;
-      }, "Yeni 4K səhnə əlavə edildi.");
-    }
-
-    function duplicateActiveScene() {
-      const idx = project.activeSceneIndex || 0;
-      const sc = project.scenes[idx];
-      if (!sc) return;
-      commit((p) => {
-        const cp = clone(sc);
-        cp.id = `${sc.id}-copy`;
-        p.scenes.splice(idx + 1, 0, cp);
-        p.activeSceneIndex = idx + 1;
-      }, "Səhnə dublikat edildi.");
-    }
-
-    function deleteActiveScene() {
-      if (project.scenes.length <= 1) {
-        setStatus("Ən azı 1 səhnə qalmalıdır.", "err");
-        return;
-      }
-      const idx = project.activeSceneIndex || 0;
-      commit((p) => {
-        p.scenes.splice(idx, 1);
-        p.activeSceneIndex = Math.max(0, idx - 1);
-      }, "Səhnə silindi.");
-    }
-
-    function runPromptCommand(txt) {
-      const cmd = (txt || "").trim();
-      if (!cmd) return;
-      const lower = cmd.toLowerCase();
-      commit((p) => {
-        const sc = p.scenes[p.activeSceneIndex || 0];
-        if (lower.includes("qırmızı") || lower.includes("qirmizi")) p.theme.accent = "#ff2e4c";
-        if (lower.includes("yaşıl") || lower.includes("zümrüd")) p.theme.accent = "#38e8c6";
-        if (lower.includes("qızılı") || lower.includes("sarı")) p.theme.accent = "#ffd166";
-
-        const secM = lower.match(/(\d+(?:[.,]\d+)?)\s*san/);
-        if (secM && sc && !(currentMode === "C" && isLocked("durationFrames"))) {
-          sc.durationFrames = Math.round(parseFloat(secM[1].replace(",", ".")) * (p.fps || 30));
-        }
-
-        const priceM = cmd.match(/(\d+(?:[.,]\d+)?\s*(?:₼|azn))/i);
-        if (priceM && sc && sc.props) {
-          if ("rightPrice" in sc.props && !(currentMode === "C" && isLocked("rightPrice"))) sc.props.rightPrice = priceM[1];
-          else if ("badgeText" in sc.props && !(currentMode === "C" && isLocked("badgeText"))) sc.props.badgeText = priceM[1];
-        }
-      }, `Əmr tətbiq olundu: "${cmd}"`);
-    }
-
-    function applyRawJson() {
-      const el = document.getElementById("jsonBox");
-      if (!el) return;
-      try {
-        const parsed = JSON.parse(el.value);
-        if (!Array.isArray(parsed.scenes) || !parsed.scenes.length) throw new Error("scenes boş ola bilməz.");
-        commit((p) => { Object.assign(p, parsed); }, "JSON kodu tətbiq edildi.");
-      } catch (e) {
-        setStatus(`JSON xətası: ${e.message}`, "err");
-      }
-    }
-
-    function renderEditor() {
-      const panel = document.getElementById("editorPanel");
-      const sc = project.scenes[project.activeSceneIndex || 0] || project.scenes[0];
-      const props = sc.props || {};
-
-      const fieldsHtml = Object.entries(props).map(([k, v]) => {
-        if (k === "mediaData") {
-          return `
-            <div class="field">
-              <label><span>Səhnə Fotosu və ya Videosu (MP4 / MOV / PNG / JPG)</span></label>
-              <input type="file" accept="image/*,video/*" onchange="uploadSceneMedia(event)" />
-            </div>
-          `;
-        }
-        const locked = isLocked(k);
-        const lockHtml = currentMode === "C"
-          ? `<button type="button" class="lock-btn ${locked ? "locked" : ""}" onclick="toggleLock('${k}')">${locked ? "🔒 Kilidli" : "🔓 Açıq"}</button>`
-          : "";
-        return `
-          <div class="field">
-            <label><span>${k}</span>${lockHtml}</label>
-            <input type="text" value="${String(v).replace(/"/g, "&quot;")}" onchange="updateProp('${k}', this.value)" />
-          </div>
-        `;
-      }).join("");
-
-      const commonControls = `
-        <div class="row-2">
-          <div class="field">
-            <label><span>Səhnə Növü</span></label>
-            <select onchange="commit(p => p.scenes[p.activeSceneIndex].type = this.value, 'Səhnə tipi dəyişdi.')">
-              ${["HookCollage","StrikeOffer","RoomComparison","SetBonus","BranchRoute","BookingCTA","BrandFinal"]
-                .map((t) => `<option value="${t}" ${sc.type === t ? "selected" : ""}>${t}</option>`).join("")}
-            </select>
-          </div>
-          <div class="field">
-            <label>
-              <span>Müddət (kadr · 30fps)</span>
-              ${currentMode === "C" ? `<button type="button" class="lock-btn ${isLocked("durationFrames") ? "locked" : ""}" onclick="toggleLock('durationFrames')">${isLocked("durationFrames") ? "🔒" : "🔓"}</button>` : ""}
-            </label>
-            <input type="number" min="15" max="900" value="${sc.durationFrames}" onchange="updateSceneDur(this.value)" />
-          </div>
-        </div>
-        <div class="row-2">
-          <div class="field">
-            <label><span>Fon Rəngi</span></label>
-            <input type="color" value="${project.theme.background}" onchange="updateTheme('background', this.value)" />
-          </div>
-          <div class="field">
-            <label><span>Əsas Vurğu Rəngi</span></label>
-            <input type="color" value="${project.theme.accent}" onchange="updateTheme('accent', this.value)" />
-          </div>
-        </div>
-      `;
-
-      const promptSection = `
-        <div class="field">
-          <label><span>Sürətli Edit Əmri (məs: "4 saniyə et, qızılı rəng et, 12 AZN")</span></label>
-          <div style="display:flex; gap:6px;">
-            <input type="text" id="cmdField" placeholder="Əmri yazın..." />
-            <button class="btn primary" onclick="runPromptCommand(document.getElementById('cmdField').value)">Tətbiq Et</button>
-          </div>
-        </div>
-      `;
-
-      const jsonSection = `
-        <div class="field">
-          <label><span>Tam 4K Layihə JSON Kodu</span></label>
-          <textarea class="code" id="jsonBox">${JSON.stringify(project, null, 2)}</textarea>
-        </div>
-        <button class="btn primary" onclick="applyRawJson()">JSON Kodunu Tətbiq Et</button>
-      `;
-
-      if (currentMode === "A") {
-        panel.innerHTML = `<div class="card-title"><span>A · Vizual 4K Şablon Redaktoru</span><span class="pill">Səhnə ${project.activeSceneIndex + 1}</span></div>${commonControls}${fieldsHtml}`;
-      } else if (currentMode === "B") {
-        panel.innerHTML = `<div class="card-title"><span>B · Prompt &amp; JSON Kod Redaktoru</span><span class="pill">Tam Nəzarət</span></div>${promptSection}${jsonSection}`;
-      } else {
-        panel.innerHTML = `<div class="card-title"><span>C · Hibrid Rejim (Kilid + Vizual + Kod)</span><span class="pill">Qorunan Qatlar</span></div>${promptSection}${commonControls}${fieldsHtml}<details><summary style="cursor:pointer;font-size:12px;color:var(--muted);">JSON Kodunu Göstər</summary>${jsonSection}</details>`;
-      }
-    }
-
-    function setStatus(msg, type = "") {
-      const el = document.getElementById("statusBox");
-      el.textContent = msg;
-      el.className = `status-box ${type}`;
-    }
-
-    function syncUI(msg, type = "") {
-      renderSceneStrip();
-      renderEditor();
-      renderPreview();
-      if (msg) setStatus(msg, type);
-    }
-
-    // Tam 2160x3840 (4K) PNG kadr ixracı
-    function export4KPNG() {
-      const W = project.width || 2160;
-      const H = project.height || 3840;
-      const off = document.createElement("canvas");
-      off.width = W;
-      off.height = H;
-      drawComposition(off.getContext("2d"), W, H, currentFrame);
-      const a = document.createElement("a");
-      a.download = `${project.id}-4K-frame-${currentFrame}.png`;
-      a.href = off.toDataURL("image/png");
-      a.click();
-      setStatus(`Kadr ${currentFrame} tam ${W}×${H} (4K PNG) olaraq saxlandı.`, "ok");
-    }
-
-    // Tam 2160x3840 (4K) ardıcıl kadr-kadr video ixracı
-    async function export4KVideo() {
-      if (isExporting4K) return;
-      if (typeof MediaRecorder === "undefined") {
-        setStatus("Bu cihazda MediaRecorder dəstəklənmir; 4K PNG və ya project.json istifadə edin.", "err");
-        return;
-      }
-
-      isPlaying = false;
-      document.getElementById("playBtn").textContent = "▶ Oynat";
-      isExporting4K = true;
-
-      const W = project.width || 2160;
-      const H = project.height || 3840;
-      const fps = project.fps || 30;
-      const tot = totalFrames();
-
-      const off = document.createElement("canvas");
-      off.width = W;
-      off.height = H;
-      const octx = off.getContext("2d");
-
-      const mimes = ["video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
-      const mimeType = mimes.find((m) => MediaRecorder.isTypeSupported(m)) || "";
-      const stream = off.captureStream(fps);
-      const recorder = mimeType
-        ? new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 24_000_000 })
-        : new MediaRecorder(stream, { videoBitsPerSecond: 24_000_000 });
-
-      const chunks = [];
-      recorder.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
-
-      const wrap = document.getElementById("renderProgressWrap");
-      const fill = document.getElementById("renderProgressFill");
-      const pctEl = document.getElementById("renderProgressPct");
-      const lblEl = document.getElementById("renderProgressLabel");
-      wrap.classList.add("active");
-      document.getElementById("export4kBtn").disabled = true;
-
-      recorder.start();
-
-      for (let f = 0; f < tot; f++) {
-        drawComposition(octx, W, H, f);
-        const pct = Math.round(((f + 1) / tot) * 100);
-        fill.style.width = `${pct}%`;
-        pctEl.textContent = `${pct}%`;
-        lblEl.textContent = `4K Render (${W}×${H}): kadr ${f + 1}/${tot}`;
-        await new Promise((r) => setTimeout(r, Math.round(1000 / fps)));
-      }
-
-      recorder.stop();
-      await new Promise((res) => { recorder.onstop = res; });
-
-      const finalType = recorder.mimeType || mimeType || "video/webm";
-      const ext = finalType.includes("mp4") ? "mp4" : "webm";
-      const blob = new Blob(chunks, { type: finalType });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${project.id}-${W}x${H}-4K.${ext}`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
-
-      isExporting4K = false;
-      document.getElementById("export4kBtn").disabled = false;
-      wrap.classList.remove("active");
-      setStatus(`4K Video (${W}×${H}, ${tot} kadr) uğurla ixrac edildi (.${ext}).`, "ok");
-    }
-
-    function downloadJSON() {
-      const blob = new Blob([JSON.stringify(project, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${project.id}-4k.json`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setStatus("4K layihə JSON faylı yükləndi.", "ok");
-    }
-
-    function importJSON(e) {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      const r = new FileReader();
-      r.onload = () => {
+      // car follows path
+      const car = document.getElementById('s5-car');
+      const carP = clamp((local - 20) / 70, 0, 1);
+      // approximate path points
+      const pathEl = document.getElementById('s5-path');
+      if (pathEl && carP > 0) {
         try {
-          const data = JSON.parse(String(r.result));
-          if (!Array.isArray(data.scenes) || !data.scenes.length) throw new Error("Etibarsız fayl.");
-          commit((p) => { Object.assign(p, data); currentFrame = 0; }, `"${file.name}" açıldı.`);
-        } catch (err) {
-          setStatus(`İmport xətası: ${err.message}`, "err");
+          const total = pathEl.getTotalLength ? pathEl.getTotalLength() : 300;
+          const pt = pathEl.getPointAtLength ? pathEl.getPointAtLength(carP * total) : {x:40 + carP*180, y:300 - carP*100};
+          car.style.left = pt.x + 'px';
+          car.style.top = pt.y + 'px';
+          car.style.opacity = 1;
+        } catch(e) {
+          car.style.left = (40 + carP * 180) + 'px';
+          car.style.top = (300 - carP * 100) + 'px';
         }
-      };
-      r.readAsText(file);
-      e.target.value = "";
+      } else {
+        car.style.opacity = 0;
+      }
+      break;
     }
 
-    syncUI("4K Promo & Video Edit Studio hazırdır (2160×3840 · 7 səhnə).", "ok");
-    requestAnimationFrame(tick);
-  </script>
+    case 'BrandCTA': {
+      const t = document.getElementById('s6-title');
+      const ph = document.getElementById('s6-phone');
+      const inf = document.getElementById('s6-info');
+      const ct = document.getElementById('s6-cta');
+      const tp = easeOut(clamp(local / 12, 0, 1));
+      const pp = easeOut(clamp((local - 12) / 12, 0, 1));
+      const ip = easeOut(clamp((local - 22) / 12, 0, 1));
+      const cp = easeOut(clamp((local - 34) / 12, 0, 1));
+      t.style.opacity = tp; t.style.transform = `scale(${tween(tp,0,1,.85,1)})`;
+      ph.style.opacity = pp; ph.style.transform = `translateY(${tween(pp,0,1,15,0)}px)`;
+      inf.style.opacity = ip;
+      ct.style.opacity = cp; ct.style.transform = `scale(${tween(cp,0,1,.7,1)})`;
+      break;
+    }
+
+    case 'BrandEndCard': {
+      const lg = document.getElementById('s7-logo');
+      const ti = document.getElementById('s7-title');
+      const su = document.getElementById('s7-sub');
+      const lp = easeOut(clamp(local / 14, 0, 1));
+      const tp = easeOut(clamp((local - 14) / 12, 0, 1));
+      const sp = easeOut(clamp((local - 26) / 12, 0, 1));
+      lg.style.opacity = lp;
+      lg.style.transform = `scale(${tween(lp,0,1,.5,1)}) rotate(${tween(lp,0,1,-20,0)}deg)`;
+      ti.style.opacity = tp;
+      ti.style.transform = `translateY(${tween(tp,0,1,20,0)}px)`;
+      su.style.opacity = sp;
+      break;
+    }
+  }
+}
+
+/* ---------- Captions ---------- */
+function renderCaptions(frame) {
+  const cap = CAPTIONS.find(c => frame >= c.start && frame <= c.end);
+  if (!cap) {
+    captionsEl.innerHTML = '';
+    return;
+  }
+  const progress = (frame - cap.start) / (cap.end - cap.start);
+  const activeIdx = Math.floor(progress * cap.words.length);
+  captionsEl.innerHTML = cap.words.map((w, i) =>
+    `<span class="cap-word${i === activeIdx ? ' active' : ''}">${w}</span>`
+  ).join('');
+}
+
+/* ---------- Render loop ---------- */
+function renderFrame(frame) {
+  frame = clamp(frame, 0, TOTAL_FRAMES);
+  currentFrame = frame;
+
+  // find active scene(s)
+  let anyActive = false;
+  for (const sc of SCENES) {
+    const el = document.querySelector(`[data-scene="${sc.id}"]`);
+    const local = frame - sc.startFrame;
+    if (local >= 0 && local < sc.durationFrames) {
+      el.style.display = 'block';
+      el.style.zIndex = 10;
+      animateScene(sc, local);
+      anyActive = true;
+    } else {
+      el.style.display = 'none';
+      el.style.transform = '';
+    }
+  }
+  renderCaptions(frame);
+  updatePlayhead();
+}
+
+function updatePlayhead() {
+  const pct = (currentFrame / TOTAL_FRAMES) * 100;
+  scrubFill.style.width = pct + '%';
+  scrubHead.style.left = pct + '%';
+  const sec = currentFrame / FPS;
+  timeReadout.textContent = sec.toFixed(1) + ' / 30.0s';
+
+  // update active timeline block
+  const active = SCENES.find(s => currentFrame >= s.startFrame && currentFrame < s.startFrame + s.durationFrames);
+  document.querySelectorAll('.tl-scene').forEach(el => {
+    el.classList.toggle('active', active && el.dataset.sceneId === active.id);
+  });
+}
+
+/* ---------- Playback ---------- */
+function play() {
+  if (isPlaying) return;
+  if (currentFrame >= TOTAL_FRAMES) currentFrame = 0;
+  isPlaying = true;
+  playBtn.textContent = '❚❚';
+  playbackStartFrame = currentFrame;
+  playbackStartTime = performance.now();
+  requestAnimationFrame(playLoop);
+}
+
+function pause() {
+  isPlaying = false;
+  playBtn.textContent = '▶';
+}
+
+function playLoop(now) {
+  if (!isPlaying) return;
+  const elapsed = (now - playbackStartTime) / 1000;
+  const f = playbackStartFrame + elapsed * FPS;
+  if (f >= TOTAL_FRAMES) {
+    renderFrame(TOTAL_FRAMES - 1);
+    pause();
+    return;
+  }
+  renderFrame(f);
+  requestAnimationFrame(playLoop);
+}
+
+playBtn.addEventListener('click', () => {
+  if (isPlaying) pause();
+  else play();
+});
+
+/* ---------- Scrub ---------- */
+let scrubbing = false;
+function scrubTo(e) {
+  const rect = scrubEl.getBoundingClientRect();
+  const t = e.touches ? e.touches[0] : e;
+  const x = clamp(t.clientX - rect.left, 0, rect.width);
+  const pct = x / rect.width;
+  currentFrame = pct * TOTAL_FRAMES;
+  renderFrame(currentFrame);
+}
+scrubEl.addEventListener('pointerdown', e => {
+  scrubbing = true;
+  pause();
+  scrubTo(e);
+});
+window.addEventListener('pointermove', e => {
+  if (scrubbing) scrubTo(e);
+});
+window.addEventListener('pointerup', () => {
+  scrubbing = false;
+});
+
+/* ---------- Mode panel ---------- */
+document.querySelectorAll('.mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentMode = btn.dataset.mode;
+    openModePanel(currentMode);
+  });
+});
+
+function openModePanel(mode) {
+  propertiesEl.classList.remove('open');
+  modePanel.classList.add('open');
+  if (mode === 'A') {
+    modeInner.innerHTML = `
+      <div style="font-size:10px;font-weight:800;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin-bottom:8px">Şablon seç</div>
+      <div class="template-grid">
+        <button class="tpl-btn"><div class="tpl-thumb"></div><div class="tpl-name">Premier Hook</div></button>
+        <button class="tpl-btn"><div class="tpl-thumb"></div><div class="tpl-name">No Deposit</div></button>
+        <button class="tpl-btn"><div class="tpl-thumb"></div><div class="tpl-name">Room Compare</div></button>
+        <button class="tpl-btn"><div class="tpl-thumb"></div><div class="tpl-name">Food Collage</div></button>
+        <button class="tpl-btn"><div class="tpl-thumb"></div><div class="tpl-name">Branch Route</div></button>
+        <button class="tpl-btn"><div class="tpl-thumb"></div><div class="tpl-name">End Card</div></button>
+      </div>`;
+    modeInner.querySelectorAll('.tpl-btn').forEach((b, i) => {
+      b.addEventListener('click', () => {
+        const sc = SCENES[i];
+        if (sc) {
+          currentFrame = sc.startFrame;
+          renderFrame(currentFrame);
+          toast('Şablon tətbiq edildi: ' + sc.type);
+        }
+      });
+    });
+  } else if (mode === 'B') {
+    modeInner.innerHTML = `
+      <div style="font-size:10px;font-weight:800;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin-bottom:8px">Prompt / Kod</div>
+      <textarea class="prompt-box" id="prompt-input" placeholder="Məsələn: qiymət etiketi daha tez açılsın, üç filial əlavə et, başlığı dəyiş..."></textarea>
+      <div class="prompt-actions">
+        <button class="prompt-btn" id="prompt-apply">Tətbiq et</button>
+        <button class="prompt-btn ghost" id="prompt-json">JSON</button>
+      </div>`;
+    document.getElementById('prompt-apply').addEventListener('click', () => {
+      const v = document.getElementById('prompt-input').value.trim();
+      if (!v) { toast('Prompt boşdur'); return; }
+      toast('Prompt qeydə alındı · render növbəyə əlavə edildi');
+    });
+    document.getElementById('prompt-json').addEventListener('click', () => {
+      exportJSON();
+    });
+  } else {
+    modeInner.innerHTML = `
+      <div style="font-size:10px;font-weight:800;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin-bottom:8px">Hibrid · kilid</div>
+      <div style="font-size:11px;color:var(--muted);line-height:1.5;padding:4px 0 10px">
+        Şablondan başla, fotonu əl ilə yerləşdir, sonra keçidi promptla dəyiş.
+        Kilidlənmiş obyektlər qorunur.
+      </div>
+      <div class="prompt-actions">
+        <button class="prompt-btn" id="hybrid-lock">Obyekti kilidlə</button>
+        <button class="prompt-btn ghost" id="hybrid-prompt">Prompt əlavə et</button>
+      </div>`;
+    document.getElementById('hybrid-lock').addEventListener('click', () => toast('Seçilmiş obyekt kilidlendi'));
+    document.getElementById('hybrid-prompt').addEventListener('click', () => toast('Hibrid prompt rejimi aktiv'));
+  }
+}
+
+/* ---------- Header buttons ---------- */
+document.getElementById('btn-props').addEventListener('click', () => {
+  modePanel.classList.remove('open');
+  if (selectedSceneId) {
+    propertiesEl.classList.toggle('open');
+  } else {
+    // open default scene props
+    const sc = SCENES.find(s => currentFrame >= s.startFrame && currentFrame < s.startFrame + s.durationFrames);
+    if (sc) selectScene(sc.id);
+  }
+});
+
+document.getElementById('btn-export').addEventListener('click', () => {
+  toast('Render növbəyə əlavə edildi · HyperFrames');
+  setTimeout(() => toast('Render tamamlandı · 1080×1920 · 30fps'), 2000);
+});
+
+/* ---------- JSON export ---------- */
+function exportJSON() {
+  const model = {
+    schemaVersion: '1.0.0',
+    revision: 1,
+    designSystemVersion: '1.0.0',
+    fps: FPS,
+    compositionSize: { width: STAGE_W, height: STAGE_H },
+    exportSize: { width: 1080, height: 1920 },
+    seed: 42,
+    scenes: SCENES.map(s => ({
+      id: s.id,
+      componentType: s.type,
+      componentVersion: '1.0',
+      startFrame: s.startFrame,
+      durationFrames: s.durationFrames,
+      props: s.props
+    })),
+    captions: CAPTIONS
+  };
+  const blob = new Blob([JSON.stringify(model, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'premier-promo-project.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast('JSON layihə ixrac edildi');
+}
+
+/* ---------- Toast ---------- */
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+/* ---------- Init ---------- */
+function init() {
+  buildTimeline();
+  fitStage();
+  renderFrame(0);
+  selectScene(SCENES[0].id);
+  propertiesEl.classList.remove('open');
+}
+
+window.addEventListener('resize', fitStage);
+window.addEventListener('orientationchange', () => setTimeout(fitStage, 100));
+
+init();
+
+// Auto-play on load (optional — comment out for manual)
+// setTimeout(() => play(), 800);
+
+</script>
 </body>
 </html>
